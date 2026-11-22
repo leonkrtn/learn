@@ -699,6 +699,12 @@ insert into public.concept_items (subject_slug, topic, kind, text, correct, dist
   ('ifd', '4', 'T', 'With a constant leverage ratio, tax shields are discounted at the unlevered cost of capital.', null, null),
   ('ifd', '4', 'T', 'A project should be discounted at a rate that reflects its own systematic risk, not the firm’s average risk.', null, null),
   ('ifd', '4', 'T', 'A high standard deviation of a project’s cash flows does not imply a high beta if the variability is diversifiable.', null, null),
+  ('ifd', '4', 'T', 'Additional advertising expenses for a new product are an incremental cost of the project.', null, null),
+  ('ifd', '4', 'T', 'Headquarters’ electricity costs allocated to a project are irrelevant if they are incurred anyway; only the extra consumption the project causes counts.', null, null),
+  ('ifd', '4', 'T', 'A sports car bought with a project’s profits is not a cost of the project: it is consumption of the wealth the project creates.', null, null),
+  ('ifd', '4', 'T', 'To lever up to a target debt-to-value ratio, a firm borrows D/V × V^L and uses the proceeds to repurchase shares.', null, null),
+  ('ifd', '4', 'T', 'With a constant debt-to-value ratio, APV and the WACC method give the same firm value.', null, null),
+  ('ifd', '4', 'T', 'With a constant debt-to-value ratio, the yearly tax shield is τ·r_D·(D/V)·V^L, so APV must be solved for V^L.', null, null),
   ('ifd', '4', 'F', 'A completed market study should be included as a cost when deciding whether to launch the product.', null, null),
   ('ifd', '4', 'F', 'Overhead costs allocated to a project are always incremental cash flows.', null, null),
   ('ifd', '4', 'F', 'Free cash flow is computed from net income, so interest expenses must be deducted.', null, null),
@@ -707,9 +713,15 @@ insert into public.concept_items (subject_slug, topic, kind, text, correct, dist
   ('ifd', '4', 'F', 'The WACC approach is more flexible than APV when the debt schedule is fixed in advance.', null, null),
   ('ifd', '4', 'F', 'Taxes in the free cash flow are computed on taxable income after interest.', null, null),
   ('ifd', '4', 'F', 'Higher operating leverage lowers a project’s beta.', null, null),
+  ('ifd', '4', 'F', 'The cost of a sports car the owner buys with the project’s profits should be deducted from the project’s cash flows.', null, null),
+  ('ifd', '4', 'F', 'Extra sales of an existing product caused by a new project should be ignored, because they are not the new product’s revenue.', null, null),
+  ('ifd', '4', 'F', 'With a constant debt-to-value ratio, the interest tax shields are discounted at the cost of debt.', null, null),
+  ('ifd', '4', 'F', 'A firm that levers up to a 40% debt-to-value ratio borrows 40% of its unlevered value.', null, null),
   ('ifd', '4', 'MC', 'Which of the following is relevant to the decision whether to undertake a project?', array['The value of a currently unused machine that the project would use.', 'Additional advertising expenses for the new product.', 'An increase in the sales of an existing product caused by the project.']::text[], array['The cost of a feasibility study completed last month.', 'The part of headquarters’ electricity costs allocated to the project.', 'Dividends paid to shareholders from the project’s profits.']::text[]),
   ('ifd', '4', 'MC', 'When should tax shields be discounted at the cost of debt, and when at the unlevered cost of capital?', array['At r_D when the debt schedule is known in advance; at r_U when debt is adjusted to keep a constant leverage ratio.']::text[], array['Always at r_D, because tax shields come from debt.', 'Always at r_U, because they come from the operations.', 'At the WACC in both cases.']::text[]),
   ('ifd', '4', 'MC', 'How do you find the discount rate for a project in a new line of business?', array['Unlever the equity beta of firms in that business (twin firms), relever it at the project’s capital structure and apply the CAPM.']::text[], array['Use the firm’s own equity beta.', 'Use the average beta of all firms in the market.', 'Use the project’s standard deviation instead of beta.']::text[]),
+  ('ifd', '4', 'MC', 'Which of the following should be left out when deciding whether to undertake a project?', array['The cost of a feasibility study that has just been completed.', 'The part of headquarters’ electricity costs allocated to the project that would be incurred anyway.', 'The cost of a sports car bought with the project’s profits.']::text[], array['An increase in the sales of an existing product caused by the project.', 'Additional advertising expenses for the new product.', 'The rental income a currently unused machine could earn if the project did not use it.']::text[]),
+  ('ifd', '4', 'MC', 'An all-equity firm levers up to a constant debt-to-value ratio. How do you get its value with APV?', array['Value the FCF at r_U, add the tax shields τ·r_D·(D/V)·V^L discounted at r_U, and solve V^L = V^U + PV(DTS) for V^L.']::text[], array['Add τ·D, because the debt is permanent.', 'Discount the tax shields τ·r_D·D at r_D, as for a fixed debt schedule.', 'Discount the FCF at the WACC and add the PV of the tax shields again.']::text[]),
   ('ifd', '4', 'MC', 'What is free cash flow?', array['EBITDA − τ·EBIT − CapEx − ΔNWC (+ other cash items): the cash the project generates as if all-equity financed.']::text[], array['Net income plus depreciation.', 'EBITDA minus interest and dividends.', 'Revenue minus all expenses on the income statement.']::text[]);
 
 delete from public.concept_items where subject_slug = 'fd';
@@ -1291,7 +1303,9 @@ insert into public.cards (deck_id, front, back, sort, ext_key) values
   ('2c7e9a41-8b3d-4f5a-a1c6-7d0e3b9f6a04', 'Adjusted present value', 'V<sup>L</sup> = V<sup>U</sup> + PV(debt tax shield) + other financing effects. Tax shield in year t: τ·r<sub>D</sub>·D<sub>t−1</sub>.', 30, 'l4-apv'),
   ('2c7e9a41-8b3d-4f5a-a1c6-7d0e3b9f6a04', 'Discount rate for the tax shield', 'r<sub>D</sub> if the debt schedule is predetermined (perpetual debt: PV = τD); r<sub>U</sub> if debt keeps a constant leverage ratio.', 31, 'l4-rdts'),
   ('2c7e9a41-8b3d-4f5a-a1c6-7d0e3b9f6a04', 'WACC', 'E′/(D′ + E′)·r<sub>E′</sub> + D′/(D′ + E′)·r<sub>D′</sub>(1 − τ); with constant leverage r<sub>U</sub> − D/V·τ·r<sub>D</sub>. V<sup>L</sup> = Σ FCF / (1 + WACC)<sup>t</sup>.', 32, 'l4-wacc'),
-  ('2c7e9a41-8b3d-4f5a-a1c6-7d0e3b9f6a04', 'APV or WACC?', 'Same value in principle. WACC is quick but assumes a constant leverage ratio; APV is more flexible (fixed debt schedules, subsidised loans, distress costs).', 33, 'l4-apvwacc')
+  ('2c7e9a41-8b3d-4f5a-a1c6-7d0e3b9f6a04', 'Levering up to a target D/V', 'Borrow D = D/V × V<sup>L</sup> today (V<sup>L</sup> from the WACC) and repurchase shares; the remaining shares are worth (1 − D/V) × V<sup>L</sup>.', 33, 'l4-relever'),
+  ('2c7e9a41-8b3d-4f5a-a1c6-7d0e3b9f6a04', 'APV with a constant leverage ratio', 'Shield each year τ·r<sub>D</sub>·(D/V)·V<sup>L</sup>, discounted at r<sub>U</sub>: PV(DTS) = τ r<sub>D</sub> (D/V) V<sup>L</sup> / (r<sub>U</sub> − g). Solve V<sup>L</sup> = V<sup>U</sup> + PV(DTS): the same value as FCF / (WACC − g).', 34, 'l4-apvconst'),
+  ('2c7e9a41-8b3d-4f5a-a1c6-7d0e3b9f6a04', 'APV or WACC?', 'Same value in principle. WACC is quick but assumes a constant leverage ratio; APV is more flexible (fixed debt schedules, subsidised loans, distress costs).', 35, 'l4-apvwacc')
 on conflict (deck_id, ext_key) do update set front = excluded.front, back = excluded.back, sort = excluded.sort;
 
 insert into public.decks (id, subject_slug, owner_id, name, source) values ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'fd', null, 'FD core concepts', 'official') on conflict (id) do update set name = excluded.name;

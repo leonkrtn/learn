@@ -43,5 +43,7 @@ export const CARDS: SeedCard[] = [
   { key: 'l4-apv', front: 'Adjusted present value', back: 'V<sup>L</sup> = V<sup>U</sup> + PV(debt tax shield) + other financing effects. Tax shield in year t: τ·r<sub>D</sub>·D<sub>t−1</sub>.' },
   { key: 'l4-rdts', front: 'Discount rate for the tax shield', back: 'r<sub>D</sub> if the debt schedule is predetermined (perpetual debt: PV = τD); r<sub>U</sub> if debt keeps a constant leverage ratio.' },
   { key: 'l4-wacc', front: 'WACC', back: 'E′/(D′ + E′)·r<sub>E′</sub> + D′/(D′ + E′)·r<sub>D′</sub>(1 − τ); with constant leverage r<sub>U</sub> − D/V·τ·r<sub>D</sub>. V<sup>L</sup> = Σ FCF / (1 + WACC)<sup>t</sup>.' },
+  { key: 'l4-relever', front: 'Levering up to a target D/V', back: 'Borrow D = D/V × V<sup>L</sup> today (V<sup>L</sup> from the WACC) and repurchase shares; the remaining shares are worth (1 − D/V) × V<sup>L</sup>.' },
+  { key: 'l4-apvconst', front: 'APV with a constant leverage ratio', back: 'Shield each year τ·r<sub>D</sub>·(D/V)·V<sup>L</sup>, discounted at r<sub>U</sub>: PV(DTS) = τ r<sub>D</sub> (D/V) V<sup>L</sup> / (r<sub>U</sub> − g). Solve V<sup>L</sup> = V<sup>U</sup> + PV(DTS): the same value as FCF / (WACC − g).' },
   { key: 'l4-apvwacc', front: 'APV or WACC?', back: 'Same value in principle. WACC is quick but assumes a constant leverage ratio; APV is more flexible (fixed debt schedules, subsidised loans, distress costs).' },
 ];

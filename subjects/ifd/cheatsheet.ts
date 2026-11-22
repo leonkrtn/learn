@@ -39,7 +39,7 @@ $NWC=$ cash + inventory + A/R − A/P (increase = outflow, recovered at the end)
   B('4', 'Discount rate', r`$E[R]=r_f+\beta(E[R_M]-r_f)$. Twin firms: $\beta_U=\frac EV\beta_E+\frac DV\beta_D$, relever $\beta_{E'}=\beta_U+\frac{D'}{E'}(\beta_U-\beta_{D'})$. $r_E=r_U+\frac DE(r_U-r_D)$. New business ⇒ twins’ beta, not the firm’s.`),
   B('4', 'APV and WACC', r`$V^L=V^U+PV(DTS)$ + other; DTS$_t=\tau r_DD_{t-1}$, discount at $r_D$ (fixed schedule; perpetual: $\tau D$) or $r_U$ (constant leverage).
 $$WACC=\tfrac{E'}{V}r_{E'}+\tfrac{D'}{V}r_{D'}(1-\tau)$$
-Constant leverage: $r_U-\frac DV\tau r_D$. Same value; APV for fixed schedules, subsidised loans, distress costs.`),
+Constant leverage: $r_U-\frac DV\tau r_D$; APV check $V^L=V^U+\frac{\tau r_D\frac DV V^L}{r_U-g}$; borrow $\frac DV V^L$, buy back shares. Same value; APV for fixed schedules, subsidised loans, distress costs.`),
 ];
 
 /** Hand-written entries per lecture, followed by the lecture's key facts from the concept bank. */
