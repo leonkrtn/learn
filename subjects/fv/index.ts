@@ -10,11 +10,11 @@ import * as G from './generators';
 import * as G3 from './gen3';
 import * as G4 from './gen4';
 import * as G6 from './gen6';
+import * as G8 from './gen8';
 import { L6_case, caseAccounts, caseApv, caseGrowth } from './case';
 import { MOCK_MC, PROBLEM_SETS } from './ps';
 import { THEORY } from './theory';
 
-// Lecture 8 is added here once its slides are available; its extra question is a problem set.
 const NUMERIC: [key: string, name: string, gen: () => Question][] = [
   ['L1.pv', 'DCF value versus market price', G.L1_pv],
   ['L1.bridge', 'Firm value and equity value', G.L1_bridge],
@@ -51,6 +51,12 @@ const NUMERIC: [key: string, name: string, gen: () => Question][] = [
   ['L7.fundPE', 'Multiples from fundamentals: P/E, PEG, P/B', G6.L7_fundPE],
   ['L7.exit', 'Terminal multiples and young firms', G6.L7_exit],
   ['L7.regression', 'Regression multiples', G6.L7_regression],
+  ['L8.illiquid', 'Private firms: illiquidity discount', G8.L8_illiquid],
+  ['L8.beta', 'Private firms: beta for an undiversified owner', G8.L8_beta],
+  ['L8.lbo', 'Leveraged buyouts: ROE and D/E', G8.L8_lbo],
+  ['L8.distress', 'Distress costs and the optimal amount of debt', G8.L8_distress],
+  ['L8.apv', 'APV with tax shields and distress costs', () => G8.L8_apv()],
+  ['L8.optimal', 'Optimal leverage: WACC across debt ratios', G8.L8_optimal],
 ];
 
 const topicIds = Object.keys(LECTURES);
@@ -86,12 +92,12 @@ function buildExam(ctx: GenCtx): MockExam {
   const r = Math.random();
   const kase = r < 0.4 ? caseGrowth('L6.case', '6', { nParts: [6, 8] }) : r < 0.55 ? caseGrowth('L2.apv', '2', { apv: true }) : r < 0.8 ? caseAccounts('L6.case', '6', { nParts: [6, 8] }) : caseApv('L2.apv', '2', { nParts: [5, 7] });
   kase.pts = 35;
-  const extra = lecs(2, ['1', '3', '4', '5', '7']).map(l => {
+  const extra = lecs(2, ['1', '3', '4', '5', '7', '8']).map(l => {
     const nums = types.filter(t => t.topic === l && !t.key.endsWith('.concept'));
     const q = pick(nums).gen(ctx); q.pts = 10; return q;
   });
   const seen = new Set<string>();
-  const p3 = [...all, ...lecs(3, all)].map((l, i) => {
+  const p3 = [...all, ...lecs(10 - all.length, all)].map((l, i) => {
     let q = genConceptKind(ctx.bank, l, i % 2 ? 'false' : 'open');
     for (let k = 0; k < 20 && seen.has(q.html + q.parts.map(p => 'options' in p ? p.options.join() : '').join()); k++) q = genConceptKind(ctx.bank, l, i % 2 ? 'false' : 'open');
     seen.add(q.html + q.parts.map(p => 'options' in p ? p.options.join() : '').join());

@@ -1,7 +1,7 @@
-// Official Firm Valuation flashcards for lectures 1–7. Seeded into Supabase by `npm run seed:sql`.
+// Official Firm Valuation flashcards for lectures 1–8. Seeded into Supabase by `npm run seed:sql`.
 import type { SeedCard } from '../fvcs/cards';
 
-export const DECK_NAME = 'FV lectures 1–7';
+export const DECK_NAME = 'FV lectures 1–8';
 
 export const CARDS: SeedCard[] = [
   // Lecture 1
@@ -81,4 +81,15 @@ export const CARDS: SeedCard[] = [
   { key: 'l7-ev', front: 'From EV/EBITDA to a share price', back: '(multiple × EBITDA − debt + cash) / shares.' },
   { key: 'l7-exit', front: 'Loss-making firm with an exit multiple', back: 'Multiple × metric in year n, discounted n years, + cash − debt; × survival probability if failure is possible.' },
   { key: 'l7-limits', front: 'Limits of relative valuation', back: 'Sector-wide mispricing and sentiment, dissimilar peers, outliers and negative earnings, snapshot bias. Cross-check with a DCF.' },
+  // Lecture 8
+  { key: 'l8-private', front: 'Valuing private firms: extra challenges', back: 'No market prices for debt or equity, limited financial history, illiquidity and undiversified owners. Same DCF logic, adjusted inputs.' },
+  { key: 'l8-illiquid', front: 'Illiquidity discount', back: 'Applied to equity value in private sales. Smaller for liquid assets, healthy, larger firms and firms with IPO potential. About 25% for a profitable firm with $10m revenues, more for loss-making firms.' },
+  { key: 'l8-beta', front: 'Beta for a non-diversified investor', back: 'β<sub>adjusted</sub> = β<sub>U</sub> / ρ<sub>i,m</sub> = σ<sub>i</sub> / σ<sub>m</sub>. The owner bears total risk, not only market risk.' },
+  { key: 'l8-deals', front: 'Illiquidity discount by transaction', back: 'Private to private: yes. Private to public: no (diversified buyer). IPO: no. Private to VC to public: the earlier the IPO, the higher the value.' },
+  { key: 'l8-lbo', front: 'Leveraged buyout', back: 'Mostly debt, secured by the target’s assets and cash flows. ROE = NI/E rises with D/E while the after-tax ROA exceeds r<sub>D</sub>(1 − t); risk rises too.' },
+  { key: 'l8-distress', front: 'Expected distress costs', back: 'PV<sub>DC</sub> = π<sub>default</sub> × PV<sub>BC</sub>. Direct: legal and administrative fees. Indirect: lost customers, supplier issues; often larger.' },
+  { key: 'l8-apv', front: 'APV in four steps', back: '1. V<sub>U</sub> from FCFF. 2. r<sub>U</sub> = pre-tax WACC = E/(E+D)·r<sub>E</sub> + D/(E+D)·r<sub>D</sub>, or r<sub>f</sub> + β<sub>U</sub>·MRP. 3. + PV<sub>TS</sub>. 4. − PV<sub>DC</sub>.' },
+  { key: 'l8-ts', front: 'PV of the tax shield: three cases', back: 'Fixed schedule: Σ τ·r<sub>D</sub>·D<sub>t−1</sub>/(1 + r<sub>D</sub>)<sup>t</sup>. Perpetual constant debt: τ·D. Constant interest coverage (interest = k·FCF): τ·k·V<sub>U</sub>.' },
+  { key: 'l8-optimal', front: 'Optimal leverage', back: 'WACC first falls (tax shield), then rises (distress). Firm value peaks where they balance. β<sub>L</sub> = β<sub>U</sub>(1 + (1 − t)D/E).' },
+  { key: 'l8-vs', front: 'APV vs WACC', back: 'APV values the unlevered firm and the financing effects separately; suits changing leverage. WACC folds them into one rate; assumes a stable capital structure.' },
 ];

@@ -1,6 +1,5 @@
 // Concept statements and short-answer questions for Firm Valuation, one entry per lecture.
 // Source for the Supabase seed (npm run seed:sql); the app reads the bank from the database.
-// Lecture 8 is added once its slides are available.
 import type { ConceptBank } from '@/lib/engine/types';
 
 export const LECTURES: Record<string, string> = {
@@ -11,6 +10,7 @@ export const LECTURES: Record<string, string> = {
   '5': 'Emerging Markets',
   '6': 'Other Assets, Options and Recommendations',
   '7': 'Relative Valuation',
+  '8': 'Private Firms, Leverage and APV',
 };
 
 export const BANK: ConceptBank = {
@@ -294,6 +294,54 @@ export const BANK: ConceptBank = {
       { q: 'How should you value a young firm with negative earnings and EBITDA, such as a plant-based meat start-up?', correct: ['Use a DCF built on revenue growth and a path to target margins (or revenue multiples), not P/E or dividends'], distractors: ['Average its P/E with that of mature peers', 'Use a dividend discount model with current dividends', 'Use book value of equity, since it is negative'] },
       { q: 'Oil companies trade at five times forward earnings, half their level a decade ago, while oil prices are similar. Which explanation is consistent with valuation theory?', correct: ['Investors expect the energy transition to shorten the life of their cash flows and lower long-run returns, so growth expectations fall and required returns rise'], distractors: ['Oil companies have become less risky, so their multiples fall', 'Their earnings are expected to grow faster than before', 'Low interest rates reduce the value of future cash flows'] },
       { q: 'Which statement about the PEG ratio is correct?', correct: ['It divides the P/E by expected growth and still depends on risk and payout, so equal PEGs do not mean equal value'], distractors: ['A PEG below 1 always means a stock is undervalued', 'It does not depend on the growth estimate', 'It uses enterprise value in the numerator'] },
+    ],
+  },
+  '8': {
+    T: [
+      'Private firms are valued like public firms (cash flows, discount rate, present value), but without market prices for their debt and equity and with less financial history.',
+      'An illiquidity discount reflects how hard it is to sell a private stake; it is larger for smaller and loss-making firms.',
+      'The illiquidity discount shrinks with the liquidity of the firm’s assets, its financial health, its size and its chance of going public.',
+      'An owner who is not diversified bears firm-specific risk, so the market beta understates the risk that owner carries.',
+      'The total beta for an undiversified owner equals the unlevered beta divided by the correlation with the market, which is the ratio of the standard deviations of industry and market returns.',
+      'In a private-to-private transaction neither party is diversified, so an illiquidity discount applies.',
+      'When a public company buys a private firm, the diversified buyer applies no illiquidity discount.',
+      'A private firm valued for an IPO uses the market beta and no illiquidity discount, because its new investors are diversified and can sell their shares.',
+      'A firm that can go public earlier is worth more to its venture investors, because liquidity and exit opportunities raise value.',
+      'Leveraged buyouts finance an acquisition mostly with debt secured by the target’s assets and cash flows, to raise the return on equity.',
+      'Debt raises the return on equity only while the after-tax return on assets exceeds the after-tax cost of debt.',
+      'Indirect costs of financial distress, such as lost customers and supplier problems, can exceed the direct legal and administrative costs.',
+      'The expected cost of distress equals the probability of default times the cost of bankruptcy.',
+      'The probability of financial distress rises with the firm’s liabilities and with the volatility of its cash flows.',
+      'Under the APV method, the levered value equals the unlevered value plus the present value of the tax shield minus the present value of distress costs.',
+      'The unlevered cost of capital can be estimated as the pre-tax WACC: the weighted average of the costs of equity and debt, ignoring taxes.',
+      'With a constant amount of perpetual debt, the present value of the tax shield is the tax rate times the debt.',
+      'Tax shields are discounted at the cost of debt when the debt schedule is known with certainty, and at the unlevered cost of capital when debt follows a fixed leverage ratio.',
+      'As leverage rises, the WACC first falls because of the tax shield and then rises as financial distress costs increase.',
+      'APV suits firms whose capital structure changes over time; the WACC method assumes a stable capital structure.',
+    ],
+    F: [
+      'Private firms should never be valued with a DCF because they have no market prices.',
+      'The illiquidity discount is larger for large, profitable firms than for small, loss-making ones.',
+      'An undiversified owner should use a lower beta than a diversified investor, because the owner knows the business better.',
+      'A listed company buying a private firm should apply the same illiquidity discount as a private buyer.',
+      'Firms valued for an IPO should apply a large illiquidity discount.',
+      'Debt always raises the return on equity, whatever the return on assets.',
+      'Direct costs of bankruptcy, such as legal fees, are always larger than indirect costs such as lost customers.',
+      'The expected distress cost equals the cost of bankruptcy, whatever the probability of default.',
+      'Under APV, the present value of distress costs is added to the unlevered value.',
+      'The WACC falls steadily as leverage rises, so a firm should finance itself entirely with debt.',
+      'APV and WACC require the same assumption of a fixed capital structure.',
+      'With perpetual constant debt, the present value of the tax shield equals the annual interest payment.',
+    ],
+    MC: [
+      { q: 'Why do private firms often sell for less than comparable public firms?', correct: ['Private stakes are hard to sell, so private buyers apply an illiquidity discount, and undiversified owners require a higher return'], distractors: ['Private firms always have lower cash flows', 'Accounting rules require a fixed 25% discount', 'Private firms pay higher taxes'] },
+      { q: 'Which factors make the illiquidity discount smaller?', correct: ['Liquid assets, good financial health, larger size and a realistic chance of an IPO'], distractors: ['Losses, small size and illiquid assets', 'A high dividend payout and a low tax rate', 'High leverage and volatile cash flows'] },
+      { q: 'How do you adjust the beta for an owner who is not diversified?', correct: ['Divide the unlevered beta by the correlation between the industry and the market (total beta = σ of industry ÷ σ of market)'], distractors: ['Multiply the beta by the correlation with the market', 'Use a beta of 1, the market’s beta', 'Leave the beta unchanged and add an illiquidity discount instead'] },
+      { q: 'In which transaction is an illiquidity discount applied?', correct: ['A private-to-private sale, where neither party is diversified'], distractors: ['A sale to a listed company', 'An initial public offering', 'A sale to diversified venture investors who plan an early IPO'] },
+      { q: 'What does an LBO do to the equity holders’ return and risk?', correct: ['It raises the expected ROE when assets earn more than the after-tax cost of debt, and makes ROE swing more with operating results'], distractors: ['It lowers both the expected ROE and its risk', 'It raises ROE without any extra risk', 'It leaves ROE unchanged because value does not depend on debt'] },
+      { q: 'What are the four steps of an APV valuation?', correct: ['Value the unlevered firm, estimate the unlevered cost of capital, add the present value of the tax shield and subtract the present value of distress costs'], distractors: ['Compute the WACC, discount FCFE, add debt and subtract cash', 'Discount dividends, add tax shields, subtract the illiquidity discount and divide by shares', 'Estimate the levered beta, compute the cost of equity, discount FCFF and add cash'] },
+      { q: 'When is APV preferred to the WACC method?', correct: ['When the capital structure changes over time or the debt schedule is known, as in an LBO'], distractors: ['When the firm keeps a constant debt-to-equity ratio', 'When the firm has no debt', 'When the firm pays no taxes'] },
+      { q: 'What happens to firm value as leverage rises beyond the optimal debt ratio?', correct: ['It falls: expected distress costs and the rising cost of capital outweigh the extra tax shield'], distractors: ['It keeps rising with the tax shield', 'It stays constant, as Modigliani and Miller predict with taxes', 'It falls because the tax shield becomes negative'] },
     ],
   },
 };
