@@ -115,34 +115,34 @@ Either the last year of a project with an asset sale and recovery of working cap
 
   'L4.apv': ex`
 @task
-A project with constant free cash flows is financed by a loan repaid in equal instalments. You are asked for the all-equity NPV, the interest tax shield in year 1, the PV of all tax shields and the APV.
+A project with constant free cash flows is financed by a loan repaid in equal instalments. You are asked for the all-equity value $V^U$, the all-equity NPV, the interest tax shield in year 1, the PV of all tax shields and the APV.
 
 @idea
 **APV** separates the project from its financing:
 
-$$APV = NPV_{unlevered} + PV(\text{interest tax shields})$$
+$$V^L = V^U + PV(DTS), \qquad NPV^L = V^L - I_0 = NPV_{unlevered} + PV(DTS)$$
 
-The unlevered NPV discounts FCF at $r_U$. Each year's shield is $\tau \, r_D \, D_{t-1}$, based on the debt outstanding at the **start** of the year. With a **predetermined** schedule the shields are as safe as the debt, so they are discounted at $r_D$.
+$V^U$ discounts the FCF at $r_U$. Each year's shield is $\tau \, r_D \, D_{t-1}$, based on the debt outstanding at the **start** of the year. With a **predetermined** schedule the shields are as safe as the debt, so they are discounted at $r_D$.
 
 @steps
-1. $NPV_U = -I + \sum FCF/(1+r_U)^t$ (an annuity if constant).
+1. $V^U = \sum FCF/(1+r_U)^t$ (an annuity if constant); $NPV_U = V^U - I_0$.
 2. Debt at the start of each year: $D_0$, $D_0 -$ instalment, …
 3. Shield$_t = \tau \times r_D \times D_{t-1}$.
 4. PV of shields at $r_D$.
 5. APV $= NPV_U +$ PV(shields).
 
 @example
-FCF €12m a year for 5 years; investment €30m financed by a loan repaid in 3 instalments of €10m. $r_U = 10\%$, $r_D = 5\%$, $\tau = 30\%$.
+FCF €12m a year for 5 years; investment €40m financed by a loan of the same amount, repaid in 4 equal instalments of €10m. $r_U = 12\%$, $r_D = 6\%$, $\tau = 30\%$.
 
 @solution
-1. $NPV_U = -30 + 12 \times 3.7908 = €15.49$m.
-2. Debt at the start of years 1–3: 30, 20, 10.
-3. Shields: $0.3 \times 0.05 \times 30 = 0.45$, then $0.30$, $0.15$.
-4. PV $= 0.45/1.05 + 0.30/1.05^2 + 0.15/1.05^3 = €0.83$m.
-5. APV $= 15.49 + 0.83 = €16.32$m.
+1. $V^U = \frac{12}{0.12}\left[1 - \frac{1}{1.12^5}\right] = 12 \times 3.6048 = €43.26$m; $NPV_U = 43.26 - 40 = €3.26$m.
+2. Debt at the start of years 1–4: 40, 30, 20, 10.
+3. Shields: $0.3 \times 0.06 \times 40 = 0.72$, then $0.54$, $0.36$, $0.18$.
+4. PV $= \frac{0.72}{1.06} + \frac{0.54}{1.06^2} + \frac{0.36}{1.06^3} + \frac{0.18}{1.06^4} = 0.6792 + 0.4806 + 0.3023 + 0.1426 = €1.60$m.
+5. APV $= (43.26 + 1.60) - 40 = €4.86$m.
 
 @answer
-Unlevered NPV €15.49m, year-1 shield €0.45m, PV of shields €0.83m, APV €16.32m.
+$V^U$ €43.26m, unlevered NPV €3.26m, year-1 shield €0.72m, PV of shields €1.60m, APV €4.86m.
 
 @pitfalls
 - Computing the shield on the debt at the end of the year.
@@ -152,37 +152,47 @@ Unlevered NPV €15.49m, year-1 shield €0.45m, PV of shields €0.83m, APV €
 
   'L4.wacc': ex`
 @task
-An all-equity firm levers up to a constant debt-to-value ratio. You are asked for the new cost of equity, the WACC, the levered and unlevered value of a perpetuity of free cash flows, and the PV of the tax shields.
+An all-equity firm levers up to a constant debt-to-value ratio by borrowing and repurchasing shares. You are asked for the new cost of equity, the WACC, the levered value of a perpetuity of free cash flows, the amount borrowed, the value of the remaining shares, the unlevered value and the PV of the tax shields.
 
 @idea
 With a constant leverage ratio, MM II gives the equity cost and the after-tax WACC captures the tax shield:
 
 $$r_E = r_U + \frac{D}{E}(r_U - r_D), \qquad WACC = \frac{E}{V}r_E + \frac{D}{V}r_D(1-\tau) = r_U - \frac{D}{V}\tau r_D$$
 
-$V^L = FCF/(WACC - g)$ and $V^U = FCF/(r_U - g)$; the difference is the PV of the shields (which here carry operating risk, discounted at $r_U$).
+$V^L = FCF/(WACC - g)$. To reach the target the firm borrows $D = \frac{D}{V} V^L$ today and buys back shares; the shares left are worth $V^L - D$.
+
+**APV gives the same value.** The debt is always $\frac{D}{V}V^L$, so the yearly shield is $\tau r_D \frac{D}{V} V^L$. It moves with firm value, so it carries the risk of the FCF and is discounted at $r_U$:
+
+$$V^L = V^U + \frac{\tau r_D \frac{D}{V} V^L}{r_U - g} \quad\Rightarrow\quad V^L = \frac{V^U}{1 - \tau r_D \frac{D}{V}/(r_U - g)}$$
 
 @steps
 1. $D/E = \frac{D/V}{1 - D/V}$; $r_E = r_U + \frac{D}{E}(r_U - r_D)$.
 2. WACC $= \frac{E}{V} r_E + \frac{D}{V} r_D (1 - \tau)$.
-3. $V^L = FCF_1/(WACC - g)$; $V^U = FCF_1/(r_U - g)$.
-4. PV(shields) $= V^L - V^U$.
+3. $V^L = FCF_1/(WACC - g)$.
+4. Debt raised $D = \frac{D}{V} V^L$; remaining equity $E = V^L - D$.
+5. $V^U = FCF_1/(r_U - g)$.
+6. PV(shields) $= V^L - V^U$ (check: $\frac{\tau r_D \frac{D}{V}}{r_U - g} V^L$).
 
 @example
-$r_U = 10\%$, target D/V 40%, $r_D = 5\%$, $\tau = 25\%$, FCF €20m a year forever.
+Carioca Airlines is all-equity with $r_U = 13\%$. It levers up to a constant D/V of 40%; debtholders expect 7.5%; $\tau = 30\%$; FCF €24.2m a year forever.
 
 @solution
-1. $D/E = 0.4/0.6 = 0.667$; $r_E = 10\% + 0.667 \times 5\% = 13.33\%$.
-2. WACC $= 0.6 \times 13.33\% + 0.4 \times 5\% \times 0.75 = 9.5\%$ ($= 10\% - 0.4 \times 0.25 \times 5\%$).
-3. $V^L = 20/0.095 = €210.53$m; $V^U = 20/0.10 = €200$m.
-4. PV(shields) $= €10.53$m.
+1. $D/E = 0.4/0.6 = 2/3$; $r_E = 0.13 + \frac{2}{3} \times (0.13 - 0.075) = 16.67\%$.
+2. WACC $= 0.6 \times 16.67\% + 0.4 \times 7.5\% \times 0.7 = 10\% + 2.1\% = 12.1\%$ ($= 13\% - 0.4 \times 0.3 \times 7.5\%$).
+3. $V^L = 24.2/0.121 = €200$m.
+4. Borrow $0.4 \times 200 = €80$m and repurchase shares; the remaining shares are worth €120m.
+5. $V^U = 24.2/0.13 = €186.15$m.
+6. PV(shields) $= 200 - 186.15 = €13.85$m. Check: shield $= 0.3 \times 0.075 \times 0.4 \times V^L = 0.009 V^L$, PV $= 0.009 V^L/0.13 = 0.06923 V^L$, and $V^L = 186.15/(1 - 0.06923) = €200$m.
 
 @answer
-Cost of equity 13.33%, WACC 9.5%, levered value €210.53m, tax shields €10.53m.
+Cost of equity 16.67%, WACC 12.1%, levered value €200m, borrow €80m, remaining shares €120m, unlevered value €186.15m, tax shields €13.85m.
 
 @pitfalls
 - Using D/V in MM II instead of D/E.
 - Forgetting $(1 - \tau)$ on the cost of debt in the WACC.
 - Discounting the FCF at $r_E$.
+- Computing the debt from $V^U$ instead of $V^L$.
+- In the APV check, discounting the shields at $r_D$: with a constant ratio they are as risky as the FCF.
 `,
 
   'L4.beta': ex`
@@ -226,10 +236,11 @@ Concept questions on capital budgeting: true/false, find the false (or true) sta
 
 @idea
 - Accept projects with a positive PV of **incremental** cash flows.
-- Sunk costs are irrelevant; opportunity costs and cannibalisation count; allocated overhead counts only if total costs change.
+- Sunk costs are irrelevant; opportunity costs, extra advertising and externalities (lost or extra sales of other products) count; allocated overhead counts only if total costs change; spending the profits (a sports car) is consumption, not a cost.
 - Free cash flow is the all-equity cash flow: taxes on EBIT, no interest, no dividends; depreciation matters only through its tax effect; an **increase** in NWC is an outflow.
 - Discount at a rate for the **project's** systematic risk, not the firm's average or its cost of equity; high diversifiable volatility does not mean high beta; higher operating leverage **raises** beta.
-- Predetermined debt schedule → shields at $r_D$ (APV is the natural tool); constant leverage ratio → shields at $r_U$ (WACC works).
+- Predetermined debt schedule → shields at $r_D$ (APV is the natural tool); constant leverage ratio → shields at $r_U$ (WACC works, and APV solved for $V^L$ gives the same value).
+- Levering up to a target D/V: borrow $\frac{D}{V} V^L$, not $\frac{D}{V} V^U$, and repurchase shares.
 
 @steps
 1. Classify the item or claim: relevance, FCF construction, discount rate or financing side effects.

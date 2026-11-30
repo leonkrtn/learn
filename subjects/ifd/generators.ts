@@ -614,6 +614,7 @@ export function L4_apv(): Question {
   const d = apvDraw(), { c } = d;
   const html = p_(`A firm considers a project that generates free cash flows of ${c.mil(d.C0, 0)} a year for ${d.T} years. The capital expenditure of ${c.mil(d.I, 0)} is financed with a loan of the same amount, repaid in ${d.m} equal instalments of ${c.mil(d.inst, 0)} at the end of years 1 to ${d.m}. The new debt does not otherwise change the firm’s capital structure and lenders require ${pp(d.rD, 1)}. The project’s cost of capital is ${pp(d.rU, 0)} and the tax rate ${P(d.tau, 0)}. ${inMillions(c)}`);
   const parts: Part[] = [
+    N('What is the value of the project if it were all-equity financed (the PV of its free cash flows)?', d.npvU + d.I, c.m, { key: 'VU' }),
     N('What is the NPV of the project if it were all-equity financed?', d.npvU, c.m, { key: 'npvU' }),
     N('What is the interest tax shield in year 1?', d.dts[0], c.m, { key: 'ts1' }),
     N('What is the present value of all interest tax shields?', d.pvDts, c.m, { key: 'pvDts' }),
@@ -621,14 +622,15 @@ export function L4_apv(): Question {
   ];
   const k = calc(), pvf = Array.from({ length: d.T }, (_, t) => d.C0 / (1 + d.rU) ** (t + 1)), sumPv = pvf.reduce((a, b) => a + b, 0);
   pvf.forEach((x, t) => k.s(`**Year ${t + 1}:** $\\frac{${tn(d.C0, 2)}}{(1 + ${tn(d.rU, 2)})^{${t + 1}}} = \\frac{${tn(d.C0, 2)}}{${tn((1 + d.rU) ** (t + 1), 6)}} = ${tn(x, 4)}$.`));
-  k.r(`**All-equity NPV:** the cash flows are discounted at the cost of capital ${tn(d.rU, 2)} (values above, ${c.um}). $-${tn(d.I, 2)} + ${pvf.map(x => tn(x, 4)).join(' + ')} = -${tn(d.I, 2)} + ${tn(sumPv, 4)} = ${tn(d.npvU, 4)}$.`, 'npvU', d.npvU);
+  k.r(`**All-equity value:** the free cash flows discounted at the cost of capital ${tn(d.rU, 2)} (values above, ${c.um}). $V^U = ${pvf.map(x => tn(x, 4)).join(' + ')} = ${tn(sumPv, 4)}$.`, 'VU', sumPv);
+  k.r(`**All-equity NPV:** $V^U - I_0 = ${tn(sumPv, 4)} - ${tn(d.I, 2)} = ${tn(d.npvU, 4)}$ (${c.um}).`, 'npvU', d.npvU);
   d.dts.forEach((x, t) => {
     const Dt = d.D0 - d.inst * t, txt = `**Tax shield in year ${t + 1}:** debt outstanding at the start of the year is ${tn(Dt, 2)}. $\\tau \\times r_D \\times D = ${tn(d.tau, 2)} \\times ${tn(d.rD, 3)} \\times ${tn(Dt, 2)} = ${tn(x, 4)}$ (${c.um}).`;
     if (t === 0) k.r(txt, 'ts1', x); else k.s(txt);
   });
   k.r(`**PV of the tax shields:** they are as certain as the debt, so they are discounted at $r_D = ${tn(d.rD, 3)}$. $${d.dts.map((x, t) => `\\frac{${tn(x, 4)}}{${tn((1 + d.rD) ** (t + 1), 6)}}`).join(' + ')} = ${d.dts.map((x, t) => tn(x / (1 + d.rD) ** (t + 1), 4)).join(' + ')} = ${tn(d.pvDts, 4)}$ (${c.um}).`, 'pvDts', d.pvDts);
   k.r(`**APV:** $${tq(d.npvU, 4)} + ${tn(d.pvDts, 4)} = ${tn(d.apv, 4)}$ (${c.um}).`, 'apv', d.apv);
-  const sol = p_(`Unlevered: −${f2(d.I)} + ${f2(d.C0)} × annuity factor (${pp(d.rU, 0)}, ${d.T} years) = ${c.mil(d.npvU)}.`) +
+  const sol = p_(`Unlevered: V<sup>U</sup> = ${f2(d.C0)} × annuity factor (${pp(d.rU, 0)}, ${d.T} years) = ${c.mil(sumPv)}, NPV = ${f2(sumPv)} − ${f2(d.I)} = ${c.mil(d.npvU)}.`) +
     p_(`Debt outstanding at the start of each year: ${Array.from({ length: d.m }, (_, t) => f2(d.D0 - d.inst * t)).join(', ')}. Tax shields τ·r<sub>D</sub>·D<sub>t−1</sub>: ${d.dts.map(x => fmtNum(x, 3)).join(', ')}. The schedule is fixed, so they are as risky as the debt and are discounted at r<sub>D</sub>: PV = ${c.mil(d.pvDts, 3)}. APV = ${f2(d.npvU)} + ${fmtNum(d.pvDts, 3)} = ${c.mil(d.apv)}.`);
   return { ...withCalc(Q('L4.apv', 4, html, parts), k.steps), solution: sol };
 }
@@ -657,21 +659,28 @@ export function waccSteps(k: ReturnType<typeof calc>, d: ReturnType<typeof waccD
 /** WACC with a constant leverage ratio, value of a perpetuity, and the APV cross-check. */
 export function L4_wacc(): Question {
   const d = waccDraw(), { c } = d;
-  const html = p_(`${d.name} is an all-equity company with a cost of capital of ${pp(d.rU, 1)}. Management decides to lever up to a debt-to-value ratio of ${P(d.dv, 0)} and to keep it constant. At this leverage, debtholders expect ${pp(d.rD, 1)}. The tax rate is ${P(d.tau, 0)}. The company expects free cash flows of ${c.mil(d.fcf, 1)} next year${d.g ? `, growing at ${pp(d.g, 1)} a year forever` : ' and every year forever'}. ${inMillions(c)} ${NOTE_PCT}`);
+  const html = p_(`${d.name} is an all-equity company with a cost of capital of ${pp(d.rU, 1)}. Management decides to lever up to a debt-to-value ratio of ${P(d.dv, 0)} by borrowing today and using the proceeds to repurchase shares, and to keep that ratio constant. At this leverage, debtholders expect ${pp(d.rD, 1)}. The tax rate is ${P(d.tau, 0)}. The company expects free cash flows of ${c.mil(d.fcf, 1)} next year${d.g ? `, growing at ${pp(d.g, 1)} a year forever` : ' and every year forever'}. ${inMillions(c)} ${NOTE_PCT}`);
   const parts: Part[] = [
     N('What is the cost of equity after the recapitalisation?', d.rE * 100, 'pct', { key: 'rE' }),
     N('What is the WACC?', d.wacc * 100, 'pct', { key: 'wacc' }),
     N('What is the value of the levered company?', d.VL, c.m, { key: 'VL' }),
+    N('How much does management borrow (and use to repurchase shares)?', d.dv * d.VL, c.m, { key: 'D' }),
+    N('What are the remaining shares worth after the repurchase?', (1 - d.dv) * d.VL, c.m, { key: 'E' }),
     N('What would the company be worth unlevered?', d.VU, c.m, { key: 'VU' }),
     N('What is the present value of the interest tax shields?', d.VL - d.VU, c.m, { key: 'pvts' }),
   ];
   const k = calc();
   waccSteps(k, d);
-  const gt = d.g ? ` - ${tn(d.g, 3)}` : '';
+  const gt = d.g ? ` - ${tn(d.g, 3)}` : '', D = d.dv * d.VL, ts = d.tau * d.rD * d.dv, fac = ts / (d.rU - d.g);
+  k.r(`**Debt raised:** the target ratio times the levered value. $D = \\frac{D}{V} \\times V^L = ${tn(d.dv, 2)} \\times ${tn(d.VL, 4)} = ${tn(D, 4)}$ (${c.um}). The cash is used to repurchase shares.`, 'D', D);
+  k.r(`**Remaining equity:** $E = V^L - D = ${tn(d.VL, 4)} - ${tn(D, 4)} = ${tn(d.VL - D, 4)}$ (${c.um}).`, 'E', d.VL - D);
   k.r(`**Unlevered value:** discount at the all-equity cost of capital. $V^U = \\frac{${tn(d.fcf, 1)}}{${tn(d.rU, 3)}${gt}} = \\frac{${tn(d.fcf, 1)}}{${tn(d.rU - d.g, 3)}} = ${tn(d.VU, 4)}$ (${c.um}).`, 'VU', d.VU);
-  k.r(`**PV of the tax shields:** $V^L - V^U = ${tn(d.VL, 4)} - ${tn(d.VU, 4)} = ${tn(d.VL - d.VU, 4)}$ (${c.um}).`, 'pvts', d.VL - d.VU);
+  k.s(`**Yearly tax shield:** with a constant ratio the debt is always $\\frac{D}{V} V^L$, so the shield is $\\tau \\, r_D \\, \\frac{D}{V} V^L = ${tn(d.tau, 2)} \\times ${tn(d.rD, 3)} \\times ${tn(d.dv, 2)} \\times V^L = ${tn(ts, 6)} \\, V^L$${d.g ? `, growing at ${tn(d.g, 3)} a year with the firm` : ''}.`);
+  k.s(`**APV check:** the shields carry the risk of the free cash flows, so they are discounted at $r_U$. $PV(DTS) = \\frac{${tn(ts, 6)} \\, V^L}{${tn(d.rU, 3)}${gt}} = ${tn(fac, 6)} \\, V^L$, and $V^L = V^U + ${tn(fac, 6)} \\, V^L$ gives $V^L = \\frac{${tn(d.VU, 4)}}{1 - ${tn(fac, 6)}} = \\frac{${tn(d.VU, 4)}}{${tn(1 - fac, 6)}} = ${tn(d.VU / (1 - fac), 4)}$, the same as with the WACC.`);
+  k.r(`**PV of the tax shields:** $${tn(fac, 6)} \\times ${tn(d.VL, 4)} = V^L - V^U = ${tn(d.VL, 4)} - ${tn(d.VU, 4)} = ${tn(d.VL - d.VU, 4)}$ (${c.um}).`, 'pvts', d.VL - d.VU);
   const sol = p_(`r<sub>E</sub> = r<sub>U</sub> + D/E (r<sub>U</sub> − r<sub>D</sub>) = ${pp(d.rU, 1)} + ${fmtNum(d.dv / (1 - d.dv), 3)} × (${pp(d.rU, 1)} − ${pp(d.rD, 1)}) = ${pp(d.rE)}. WACC = E/V·r<sub>E</sub> + D/V·r<sub>D</sub>(1 − τ) = ${pp(d.wacc)} (equivalently r<sub>U</sub> − D/V·τ·r<sub>D</sub>).`) +
-    p_(`V<sup>L</sup> = ${f2(d.fcf)} / (${pp(d.wacc)}${d.g ? ` − ${pp(d.g, 1)}` : ''}) = ${c.mil(d.VL)}; V<sup>U</sup> = ${f2(d.fcf)} / (${pp(d.rU, 1)}${d.g ? ` − ${pp(d.g, 1)}` : ''}) = ${c.mil(d.VU)}. The difference, ${c.mil(d.VL - d.VU)}, is the PV of the tax shields; with a constant leverage ratio they carry the risk of the operations and are discounted at r<sub>U</sub>, so APV gives the same value.`);
+    p_(`V<sup>L</sup> = ${f2(d.fcf)} / (${pp(d.wacc)}${d.g ? ` − ${pp(d.g, 1)}` : ''}) = ${c.mil(d.VL)}. Management borrows ${P(d.dv, 0)} × ${f2(d.VL)} = ${c.mil(D)} and repurchases shares; the remaining shares are worth ${c.mil(d.VL - D)}.`) +
+    p_(`V<sup>U</sup> =${f2(d.fcf)} / (${pp(d.rU, 1)}${d.g ? ` − ${pp(d.g, 1)}` : ''}) = ${c.mil(d.VU)}. The difference, ${c.mil(d.VL - d.VU)}, is the PV of the tax shields; with a constant leverage ratio they carry the risk of the operations and are discounted at r<sub>U</sub>, so APV gives the same value.`);
   return { ...withCalc(Q('L4.wacc', 4, html, parts), k.steps), solution: sol };
 }
 
