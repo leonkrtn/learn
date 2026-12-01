@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SECTIONS, ex, resolveExplainer } from '../lib/explain';
+import { SECTIONS, ex, explainerKey, resolveExplainer, sectionProblems, withOverrides, type ExplainOverride } from '../lib/explain';
 import { renderRich } from '../lib/rich';
 import { allTypes } from '../lib/subject';
 import { SUBJECTS } from '../subjects';
@@ -23,6 +23,31 @@ test('code blocks and tables render, escaped', () => {
   assert.ok(h.includes('<pre><code>If x &lt; 1 Then y = &quot;$5&quot;</code></pre>'));
   assert.ok(h.includes('<thead><tr><th>a</th><th><span class="katex">'));
   assert.ok(h.includes('<td>&lt;i&gt;1&lt;/i&gt;</td>'));
+});
+
+test('active overrides replace sections of the explanation that owns them', () => {
+  const map = { A: ex`
+    @idea
+    From code
+    @pitfalls
+    - code
+  `, B: 'A' };
+  assert.equal(explainerKey(map, 'B'), 'A');
+  assert.equal(explainerKey(map, 'C'), undefined);
+  const o = (section: ExplainOverride['section'], body: string, active = true): ExplainOverride =>
+    ({ subject_slug: 's', type_key: 'A', section, body, active, updated_at: '', updated_by: null });
+  const e = withOverrides(resolveExplainer(map, 'B'), explainerKey(map, 'B'), [o('idea', '  Fixed: $x = €1{,}200$ \r\n'), o('pitfalls', '- off', false)])!;
+  assert.equal(e.idea, 'Fixed: $x =$ €1,200');
+  assert.equal(e.pitfalls, '- code', 'overrides the admin turned off are ignored');
+  assert.equal(resolveExplainer(map, 'A')!.idea, 'From code', 'the code version is not changed');
+});
+
+test('sectionProblems finds formula errors and missing lists', () => {
+  assert.deepEqual(sectionProblems('idea', 'Discount at $r$.'), []);
+  assert.match(sectionProblems('idea', 'Bad $\\frac{1$ here')[0], /Formula error/);
+  assert.match(sectionProblems('steps', 'Just text')[0], /numbered list/);
+  assert.match(sectionProblems('pitfalls', '1. not bullets')[0], /bullet list/);
+  assert.deepEqual(sectionProblems('task', '  '), ['The section is empty.']);
 });
 
 for (const [slug, mod] of Object.entries(SUBJECTS)) {

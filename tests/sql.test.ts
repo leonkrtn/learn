@@ -220,3 +220,50 @@ test('marked questions are private and marked once', async () => {
   await as(db, U2, () => db.query('delete from public.marked_questions'));
   assert.equal((await as(db, U1, () => db.query('select * from public.marked_questions'))).rows.length, 1, 'others cannot remove them');
 });
+
+test('moderators: the admin names them, they override explanations, only the admin turns overrides off and on', async () => {
+  const db = await boot();
+  const U3 = '33333333-3333-3333-3333-333333333333';
+  await db.exec(`insert into auth.users values ('${U3}', 'max@example.com')`);
+  const role = (uid: string) => as(db, uid, () => db.query<{ r: string }>('select public.my_role() as r')).then(x => x.rows[0].r);
+  assert.equal(await role(U1), 'admin');
+  assert.equal(await role(U2), 'user');
+  await assert.rejects(as(db, U2, () => db.query("select public.grant_moderator('max@example.com')")), 'only the admin names moderators');
+  await assert.rejects(as(db, U2, () => db.query(`insert into public.moderators (user_id) values ('${U2}')`)));
+  await assert.rejects(as(db, U1, () => db.query("select public.grant_moderator('nobody@example.com')")), 'unknown email');
+  await as(db, U1, () => db.query("select public.grant_moderator(' Jane.Doe@example.com ')"));
+  assert.equal(await role(U2), 'moderator');
+  const list = await as(db, U1, () => db.query<{ email: string; display_name: string }>('select email, display_name from public.moderator_list()'));
+  assert.deepEqual(list.rows.map(r => [r.email, r.display_name]), [['jane.doe@example.com', 'jane.doe']]);
+  await assert.rejects(as(db, U2, () => db.query('select * from public.moderator_list()')));
+
+  const upsert = (body: string) => db.query(`insert into public.explain_overrides (subject_slug, type_key, section, body) values ('fvcs', 'L1.mm2', 'idea', '${body}')
+    on conflict (subject_slug, type_key, section) do update set body = excluded.body`);
+  await assert.rejects(as(db, U3, () => upsert('users cannot edit')));
+  await as(db, U2, () => upsert('Fixed idea'));
+  const seen = await as(db, U3, () => db.query<{ body: string; by: string }>('select body, updated_by::text as by from public.explain_overrides'));
+  assert.deepEqual(seen.rows.map(r => [r.body, r.by]), [['Fixed idea', U2]], 'everyone reads active overrides');
+  await assert.rejects(as(db, U2, () => db.query('update public.explain_overrides set active = false')), 'moderators cannot turn overrides off');
+  await as(db, U1, () => db.query('update public.explain_overrides set active = false'));
+  assert.equal((await as(db, U3, () => db.query('select * from public.explain_overrides'))).rows.length, 0, 'inactive overrides are hidden from users');
+  await as(db, U2, () => upsert('Fixed idea, second try'));
+  const off = await as(db, U2, () => db.query<{ body: string; active: boolean }>('select body, active from public.explain_overrides'));
+  assert.deepEqual(off.rows.map(r => [r.body, r.active]), [['Fixed idea, second try', false]], 'an edit leaves it off');
+  await as(db, U2, () => db.query('delete from public.explain_overrides'));
+  assert.equal((await as(db, U1, () => db.query('select * from public.explain_overrides'))).rows.length, 1, 'a moderator cannot delete one the admin turned off');
+  await as(db, U1, () => db.query('update public.explain_overrides set active = true'));
+  await as(db, U2, () => db.query('delete from public.explain_overrides'));
+  assert.equal((await as(db, U1, () => db.query('select * from public.explain_overrides'))).rows.length, 0);
+
+  await as(db, U3, () => db.query("insert into public.explain_reports (subject_slug, type_key, section, message, question) values ('fvcs', 'L1.mm2', 'idea', 'The sign is wrong', 'What is WACC?')"));
+  await assert.rejects(as(db, U3, () => db.query("insert into public.explain_reports (subject_slug, type_key, message, status) values ('fvcs', 'L1.mm2', 'Closed already', 'fixed')")));
+  assert.equal((await as(db, U3, () => db.query('select * from public.explain_reports'))).rows.length, 1, 'reporters see their own reports');
+  await as(db, U3, () => db.query("update public.explain_reports set status = 'dismissed'"));
+  await as(db, U2, () => db.query("update public.explain_reports set status = 'fixed', message = 'changed'"));
+  const done = await as(db, U2, () => db.query<{ status: string; message: string; by: string }>('select status, message, handled_by::text as by from public.explain_reports'));
+  assert.deepEqual(done.rows.map(r => [r.status, r.message, r.by]), [['fixed', 'The sign is wrong', U2]], 'moderators change the status only');
+
+  await as(db, U1, () => db.query(`select public.revoke_moderator('${U2}')`));
+  assert.equal(await role(U2), 'user');
+  assert.equal((await as(db, U2, () => db.query('select * from public.explain_reports'))).rows.length, 0);
+});

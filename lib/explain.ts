@@ -1,3 +1,5 @@
+import { renderRich } from './rich';
+
 // Explanations per question type, opened from a wrong answer. Each is written once as Markdown with $…$ formulas
 // (rendered by lib/rich.ts) in the `ex` template, which splits it at the section markers below.
 
@@ -53,4 +55,57 @@ export function resolveExplainer(map: ExplainMap, key: string): Explainer | unde
   let v = map[key];
   for (let i = 0; typeof v === 'string' && i < 5; i++) v = map[v];
   return typeof v === 'object' ? v : undefined;
+}
+
+/** The type key whose own explanation applies to `key` (references followed), or undefined without one. */
+export function explainerKey(map: ExplainMap, key: string): string | undefined {
+  let k = key;
+  for (let i = 0; typeof map[k] === 'string' && i < 5; i++) k = map[k] as string;
+  return typeof map[k] === 'object' ? k : undefined;
+}
+
+/**
+ * A moderator's correction of one section of a type's explanation (table explain_overrides). It replaces the section
+ * from code for everyone while `active`; the admin can turn it off, and the code version applies again.
+ */
+export type ExplainOverride = { subject_slug: string; type_key: string; section: Section; body: string; active: boolean; updated_at: string; updated_by: string | null };
+
+/** Text of a section as the `ex` template would store it: trimmed, € amounts out of formulas. */
+export const normalizeSection = (s: string) => euroOutOfMath(s.replace(/\r\n?/g, '\n')).trim();
+
+/** The explanation with the active overrides of its type in place of the sections from code. */
+export function withOverrides(e: Explainer | undefined, typeKey: string | undefined, overrides: readonly ExplainOverride[]): Explainer | undefined {
+  if (!e || !typeKey) return e;
+  const own = overrides.filter(o => o.active && o.type_key === typeKey && (SECTIONS as readonly string[]).includes(o.section) && o.body.trim());
+  if (!own.length) return e;
+  const out = { ...e };
+  for (const o of own) out[o.section] = normalizeSection(o.body);
+  return out;
+}
+
+/** Headings of the sections as the lightbox shows them; `calc` is the calculation with the question's own numbers. */
+export const SECTION_LABELS: Record<Section | 'calc', string> = {
+  task: 'What the question asks',
+  idea: 'The idea',
+  steps: 'General method',
+  example: 'Worked example',
+  solution: 'Solution of the example',
+  answer: 'Answer of the example',
+  pitfalls: 'Common mistakes',
+  calc: 'The calculation with the question’s numbers',
+};
+
+/** What keeps a corrected section from showing like the others: formula errors and the list each section needs. */
+export function sectionProblems(section: Section, body: string): string[] {
+  const out: string[] = [];
+  const text = body.trim();
+  if (!text) return ['The section is empty.'];
+  if ((section === 'steps' || section === 'solution') && !/^1\. /m.test(text)) out.push('Write it as a numbered list (1. …, 2. …).');
+  if (section === 'pitfalls' && !/^- /m.test(text)) out.push('Write it as a bullet list (- …).');
+  for (const line of normalizeSection(text).split('\n')) {
+    const h = renderRich(line);
+    if (h.includes('katex-error')) { out.push(`Formula error in: ${line.trim().slice(0, 80)}`); continue; }
+    if (/\$[^\s$]/.test(h.replace(/<[^>]+>/g, '').replace(/\$\d/g, ''))) out.push(`Unpaired $ in: ${line.trim().slice(0, 80)}`);
+  }
+  return out;
 }

@@ -17,7 +17,7 @@ export default async function SubjectLayout({ children, params }: { children: Re
   const data = await loadSubject(sb, slug);
   return (
     <>
-      <SubjectProvider slug={slug} bank={data.bank} initialSettings={data.settings} initialStats={data.stats}>
+      <SubjectProvider slug={slug} bank={data.bank} initialSettings={data.settings} initialStats={data.stats} overrides={data.overrides} role={data.role}>
         <div className="shell">
           <Sidebar email={user.email || ''} />
           <div className="content">
