@@ -289,4 +289,35 @@ False. The real probability does not affect the option value.
 - "A put delta is positive": false.
 - "A higher $r$ lowers a call": false.
 `,
+
+  'PS3.ex3g': ex`
+@task
+A long call and a long put with the same strike and maturity (a straddle) on a share with a known dividend. You value the straddle at every node of the two-period tree and give its delta at each node.
+
+@idea
+A straddle pays $|S_T - X|$. Its value at each node is the call value plus the put value, or directly the discounted risk-neutral expectation of $|S_T - X|$. Its delta is the call delta plus the put delta; with $\Delta_p = \Delta_c - 1$ this is $2\Delta_c - 1$. It is long gamma: delta rises after an up move and falls after a down move.
+
+@steps
+1. Tree for $S^* = S - PV(D)$; add $D$ back at the 3-month nodes.
+2. Payoffs $|S_T - X|$ at the final nodes.
+3. Roll back with π and $e^{-r\Delta t}$.
+4. Delta at a node: $(V_u - V_d)/(S_u - S_d)$.
+
+@example
+$S = 80$, $X = 90$, $\sigma = 25\%$, $r = 6\%$, 6 months, dividend 5 in 3 months.
+
+@solution
+1. $S^* = 80 - 5e^{-0.015} = 75.0744$; $u = 1.1331$, $d = 0.8825$, $\pi = 0.5291$; 3-month prices 90.07 and 71.25; final 96.40, 75.07, 58.47.
+2. Payoffs 6.40, 14.93, 31.53.
+3. $V_u = 10.26$, $V_d = 22.41$, $V_0 = 15.74$ (call 1.74 + put 14.00).
+4. $\Delta_0 = (10.26 - 22.41)/(90.07 - 71.25) = -0.6456$; $\Delta_u = -0.4000$; $\Delta_d = -1.0000$.
+
+@answer
+Straddle €15.74 today, €10.26 up, €22.41 down; deltas −0.646, −0.400 and −1.000.
+
+@pitfalls
+- Adding call and put deltas with the wrong sign for the put.
+- Using the ex-dividend price at the 3-month nodes for the delta.
+- Forgetting that the straddle's delta can be negative.
+`,
 };

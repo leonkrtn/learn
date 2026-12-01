@@ -8,6 +8,7 @@ import { EXPLAIN } from './explain';
 import FormulaSheet from './FormulaSheet';
 import { L2_diagram, L2_points } from './diagram';
 import * as G from './generators';
+import * as GR from './greeks';
 import { PROBLEM_SETS } from './ps';
 import { THEORY } from './theory';
 
@@ -45,6 +46,12 @@ const NUMERIC: [key: string, name: string, gen: () => Question][] = [
   ['L6.hedge', 'Hedging with futures', G.L6_hedge],
   ['L6.margin', 'Futures margin account', G.L6_margin],
   ['L6.swap', 'Swap rate and swap value', G.L6_swap],
+  ['L7.greeks', 'Delta, gamma and theta of one option', GR.L7_greeks],
+  ['L7.portfolio', 'Portfolio Greeks and the delta hedge', GR.L7_portfolio],
+  ['L7.taylor', 'Change in value over a day from delta, gamma and theta', GR.L7_taylor],
+  ['L7.gammaHedge', 'Delta-gamma hedge with shares and a traded option', GR.L7_gammaHedge],
+  ['L7.rebalance', 'Delta hedging with rebalancing along a price path', GR.L7_rebalance],
+  ['L7.exposure', 'Risk profile of delta-hedged positions', GR.L7_exposure],
 ];
 
 const topicIds = Object.keys(LECTURES);
@@ -59,7 +66,7 @@ const types: TypeDef[] = topicIds.flatMap(t => {
 });
 
 const problemSets: ProblemSet[] = PROBLEM_SETS.map(ps => ({
-  id: ps.id, title: ps.title, topic: ps.topic, label: 'Problem set 1, part ' + ps.id, source: 'problem set 1',
+  id: ps.id, title: ps.title, topic: ps.topic, label: ps.label ?? 'Problem set 1, part ' + ps.id, source: ps.source ?? 'problem set 1', unit: 'Lecture',
   types: ps.types.map(t => ({ key: t.key, name: t.name, topic: ps.topic, weight: 1, gen: fresh(t.gen), fromPs: t.fromPs })),
 }));
 
@@ -77,7 +84,7 @@ const fd: SubjectModule = {
   theory: THEORY.map(p => ({ ...p, types: [...p.types, ...problemSets.filter(s => s.topic === p.topic).flatMap(s => s.types.map(t => t.key))] })),
   cheatsheet: CHEATSHEET,
   explain: EXPLAIN,
-  answerNote: 'Enter numbers without units. Prices and amounts in euros (index options in index points); deltas, α and contract numbers as plain numbers. Rates, probabilities and volatilities may be entered as 12.5 or 0.125. Continuous compounding, days/365 and months/12 unless the question says otherwise. Decimal comma and decimal point both work.',
+  answerNote: 'Enter numbers without units. Prices and amounts in euros (index options in index points); deltas, gammas, thetas, α and numbers of shares, options or contracts as plain numbers (negative = sell or short). Theta is per day unless the question says annual. Rates, probabilities and volatilities may be entered as 12.5 or 0.125. Continuous compounding, days/365 and months/12 unless the question says otherwise. Decimal comma and decimal point both work.',
 };
 
 export default fd;

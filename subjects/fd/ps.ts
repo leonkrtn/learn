@@ -1,14 +1,17 @@
-// Financial Derivatives: problem set 1 rebuilt exercise by exercise, with new numbers on every call. The exercises are
+// Financial Derivatives: problem sets 1 (2019) and 2 (2020) rebuilt exercise by exercise, with new numbers on every call. The exercises are
 // grouped by lecture; each group also covers lecture content that the problem set leaves out.
-import { C, N, Q, calc, chance, p_, pick, rint, roundTo, rstep, table, tn, tq, withCalc } from '@/lib/engine/gen-helpers';
+import { C, N, Q, calc, chance, chooseParts, fmtNum, p_, pick, rint, roundTo, rstep, table, tn, tq, withCalc } from '@/lib/engine/gen-helpers';
 import { shortAnswer } from '@/lib/engine/mc';
 import type { Part, Question } from '@/lib/engine/types';
 import { BANK } from './concepts';
 import { L2_diagram, L2_points } from './diagram';
 import * as G from './generators';
-import { CONT, bs, bsSteps, e2, f2, f4 } from './generators';
+import { CONT, bs, bsSteps, bwd, e2, f2, f4, legPay, legStr, payoff, type Leg } from './generators';
+import * as GR from './greeks';
 
 const retag = (key: string, g: () => Question) => () => ({ ...g(), fam: key });
+/** Retag a question from another lecture into problem set 2 (topic 7). */
+const retag7 = (key: string, g: () => Question) => () => ({ ...g(), fam: key, topic: '7' });
 
 // =====================================================================
 // Exercise 1 — American options on a share without dividends
@@ -139,10 +142,119 @@ export function PS4_ex9(): Question {
   return { ...withCalc(Q('PS4.ex9', '4', html, parts), kk.steps), solution: sol };
 }
 
+// =====================================================================
+// Exercise 2C — butterfly with calls before maturity
+// =====================================================================
+
+/** One Black-Scholes call value in a single line: d1, d2 and c. */
+const cLine = (S: number, X: number, T: number, r: number, sig: number) => {
+  const b = bs(S, X, T, r, sig);
+  return { v: b.c, md: `$c(${tn(X)}): d_1 = \\frac{\\ln(${tn(S)}/${tn(X)}) + (${tn(r, 4)} + ${tn(sig * sig / 2, 6)}) \\times ${tn(T, 6)}}{${tn(sig, 4)} \\times ${tn(Math.sqrt(T), 6)}} = ${tn(b.d1, 4)}$, $d_2 = ${tn(b.d2, 4)}$, $c = ${tn(S)} \\times ${tn(b.Nd1, 6)} - ${tn(b.PVX, 4)} \\times ${tn(b.Nd2, 6)} = ${tn(b.c, 4)}$` };
+};
+
+/** Value of the butterfly with calls (including the initial cash flow) one and two months before maturity. */
+export function PS2_ex2c(): Question {
+  for (;;) {
+    const d = G.butterflyDraw();
+    if (d.T < 0.25) continue;
+    const sig = rstep(0.25, 0.45, 0.05), cost = d.costC, g = d.X2 - d.X1;
+    const val = (S: number, tau: number) => {
+      const ls = [cLine(S, d.X1, tau, d.r, sig), cLine(S, d.X2, tau, d.r, sig), cLine(S, d.X3, tau, d.r, sig)], carried = cost * Math.exp(d.r * (d.T - tau));
+      return { ls, carried, v: ls[0].v - 2 * ls[1].v + ls[2].v - carried };
+    };
+    const sLow = roundTo(d.X1 - g * rstep(0.4, 1, 0.2), 0.5), a = val(d.X2, 1 / 12), b = val(d.X2, 2 / 12), c = val(sLow, 1 / 12);
+    if (!(a.v > b.v)) continue;
+    const html = p_(`European options on an asset without income mature in ${G.mText(d.T)}; the asset trades at ${e2(d.S)} and the risk-free rate is ${f2(d.r * 100)}%. ${CONT}`) +
+      table(['Strike', 'Call bid', 'Call ask'], [[d.X1, d.C1], [d.X2, d.C2], [d.X3, d.C3]].map(([X, q]) => [f2(X as number), e2((q as { bid: number }).bid), e2((q as { ask: number }).ask)])) +
+      p_(`A butterfly spread with calls is set up today (buy at the ask, sell at the bid). Value it before maturity with Black-Scholes and a volatility of ${f2(sig * 100)}%, including the initial cash flow carried forward at the risk-free rate.`);
+    const parts = chooseParts([
+      { part: N('What does the butterfly cost today?', cost, 'eur', { key: 'cost' }), w: 0.5 },
+      { part: N(`1 month before maturity, asset at ${e2(d.X2)}: what is the position worth (including the initial cash flow)?`, a.v, 'eur', { key: 'a' }), must: true },
+      { part: N(`2 months before maturity, asset at ${e2(d.X2)}?`, b.v, 'eur', { key: 'b' }), must: true },
+      { part: N(`1 month before maturity, asset at ${e2(sLow)}?`, c.v, 'eur', { key: 'c' }), w: 0.7 },
+      { part: C('How does the value curve change as maturity approaches?', ['It becomes more peaked around the middle strike and approaches the payoff at maturity', 'It flattens out and moves away from the payoff at maturity', 'It does not change, since the options have the same maturity'], 0, 'shape'), w: 0.5 },
+    ], 3, 5);
+    const sol = p_(`Cost: ${f2(d.C1.ask)} + ${f2(d.C3.ask)} − 2 × ${f2(d.C2.bid)} = ${e2(cost)}. Before maturity the position is worth c(${f2(d.X1)}) − 2c(${f2(d.X2)}) + c(${f2(d.X3)}) − cost × e<sup>r(T − τ)</sup>.`) +
+      p_(`At ${f2(d.X2)}: ${e2(a.v)} one month and ${e2(b.v)} two months before maturity; at ${f2(sLow)} one month before: ${e2(c.v)}. With more time left the curve is flatter; as maturity approaches it converges to the tent-shaped payoff with peak ${f2(g)} − ${f4(cost * Math.exp(d.r * d.T))}.`);
+    const kk = calc();
+    kk.r(`**Cost:** $${tn(d.C1.ask)} + ${tn(d.C3.ask)} - 2 \\times ${tn(d.C2.bid)} = ${tn(cost)}$.`, 'cost', cost);
+    const step = (lbl: string, S: number, tau: number, x: ReturnType<typeof val>, key: string) => {
+      x.ls.forEach(l => kk.s(`**${lbl}:** ${l.md}.`));
+      kk.r(`**${lbl}, value:** $${tn(x.ls[0].v, 4)} - 2 \\times ${tn(x.ls[1].v, 4)} + ${tn(x.ls[2].v, 4)} - ${tn(cost)} \\times e^{${tn(d.r, 4)} \\times ${tn(d.T - tau, 6)}} = ${tn(x.ls[0].v - 2 * x.ls[1].v + x.ls[2].v, 4)} - ${tn(x.carried, 4)} = ${tn(x.v, 4)}$ (asset at ${tn(S)}).`, key, x.v);
+    };
+    step('1 month before, middle strike', d.X2, 1 / 12, a, 'a');
+    step('2 months before, middle strike', d.X2, 2 / 12, b, 'b');
+    step(`1 month before, asset at ${f2(sLow)}`, sLow, 1 / 12, c, 'c');
+    kk.r(`**Shape:** at the middle strike the value rises from ${tn(b.v, 4)} to ${tn(a.v, 4)} as maturity approaches; the curve converges to the payoff at maturity.`, 'shape');
+    return { ...withCalc(Q('PS2.ex2c', '2', html, parts), kk.steps), solution: sol };
+  }
+}
+
+// =====================================================================
+// Exercise 5A–B — index calls and puts: intrinsic value, payoff, type of bet
+// =====================================================================
+
+export function PS2_ex5ab(): Question {
+  for (;;) {
+    const S = rstep(2000, 5000, 50), g = pick([50, 100]), Xc = S + g * rint(1, 3), Xp = S - g * rint(1, 3), nc = rstep(200, 1500, 100), np = rstep(200, 1500, 100);
+    const S0 = chance(0.7) ? S : chance(0.5) ? Xc + g : Xp - g;
+    const legs: Leg[] = [{ k: 'c', X: Xc, q: nc }, { k: 'p', X: Xp, q: np }], iv = payoff(legs, S0);
+    const sA = Xp - g * rint(2, 6), sB = roundTo((Xp + Xc) / 2, 10), sC = Xc + g * rint(2, 6);
+    const bet = nc > np ? 0 : nc < np ? 1 : 2;
+    const html = p_(`An investment fund holds ${fmtNum(nc, 0)} long European calls with strike ${fmtNum(Xc, 0)} and ${fmtNum(np, 0)} long European puts with strike ${fmtNum(Xp, 0)} on a stock index (one option on one index unit, values in index points). Both mature in 2 months; the index stands at ${fmtNum(S0, 0)}.`);
+    const parts: Part[] = [
+      N('What is the current intrinsic value of the portfolio?', iv, 'n', { key: 'iv' }),
+      N(`What is the payoff at maturity if the index ends at ${fmtNum(sA, 0)}?`, payoff(legs, sA), 'n', { key: 'pA' }),
+      N(`… at ${fmtNum(sB, 0)}?`, payoff(legs, sB), 'n', { key: 'pB' }),
+      N(`… at ${fmtNum(sC, 0)}?`, payoff(legs, sC), 'n', { key: 'pC' }),
+      C('What kind of bet is the fund making?', ['A bet on a big move either way (a strangle), with more to gain from a rise', 'A bet on a big move either way (a strangle), with more to gain from a fall', 'A symmetric strangle: a bet on volatility with equal gains from a rise or a fall', 'A bet on stability (an inverted strangle)'], bet, 'bet'),
+    ];
+    const sol = p_(`Intrinsic value: ${fmtNum(nc, 0)} × max(${fmtNum(S0, 0)} − ${fmtNum(Xc, 0)}, 0) + ${fmtNum(np, 0)} × max(${fmtNum(Xp, 0)} − ${fmtNum(S0, 0)}, 0) = ${fmtNum(iv, 0)}.`) +
+      p_(`Payoff = ${fmtNum(nc, 0)} max(S − ${fmtNum(Xc, 0)}, 0) + ${fmtNum(np, 0)} max(${fmtNum(Xp, 0)} − S, 0): zero between the strikes, rising with slope ${fmtNum(nc, 0)} above ${fmtNum(Xc, 0)} and ${fmtNum(np, 0)} below ${fmtNum(Xp, 0)}. A long strangle: the fund bets on volatility${bet === 2 ? '.' : `, tilted towards a ${bet === 0 ? 'rise' : 'fall'}.`}`);
+    const kk = calc();
+    kk.r(`**Intrinsic value at ${tn(S0, 0)}:** $${legs.map(l => legStr(l, S0)).join('$; $')}$; total ${tn(iv, 0)}.`, 'iv', iv);
+    const pay = (s: number, key: string) => kk.r(`**Payoff at ${tn(s, 0)}:** $${legs.map(l => legStr(l, s)).join('$; $')}$; total $${legs.map(l => tq(legPay(l, s))).join(' + ')} = ${tn(payoff(legs, s))}$.`, key, payoff(legs, s));
+    pay(sA, 'pA'); pay(sB, 'pB'); pay(sC, 'pC');
+    kk.r(`**Type of bet:** long calls above and long puts below the index pay off only after a large move: a long strangle, with slopes ${tn(nc, 0)} up and ${tn(np, 0)} down.`, 'bet');
+    return { ...withCalc(Q('PS2.ex5ab', '2', html, parts), kk.steps), solution: sol };
+  }
+}
+
+// =====================================================================
+// Exercise 3G — straddle at every node of the tree with a dividend
+// =====================================================================
+
+export function PS3_ex3g(): Question {
+  const d = G.divTreeDraw(), c = d.eu, p = d.pe, V = c.V.map((row, i) => row.map((x, j) => x + p.V[i][j])), D = c.delta.map((row, i) => row.map((x, j) => x + p.delta[i][j]));
+  const html = p_(`A share trades at ${e2(d.S)}, has a volatility of ${f2(d.sig * 100)}% and pays a dividend of ${e2(d.D)} in 3 months. The risk-free rate is ${f2(d.r * 100)}%. ${CONT} A trader buys a European call and a European put, both with strike ${e2(d.X)} and 6 months to maturity (a straddle).`) +
+    p_(`Use the two-period tree with 3-month steps for S* = S − PV(dividend), u = e<sup>σ√Δt</sup>, d = 1/u; at the 3-month nodes the share price just before the dividend is S* + ${f2(d.D)}.`);
+  const parts = chooseParts([
+    { part: N('What is the straddle worth today?', V[0][0], 'eur', { key: 'v0' }), must: true },
+    { part: N('… at the up node after 3 months?', V[1][0], 'eur', { key: 'vu' }), w: 0.7 },
+    { part: N('… at the down node after 3 months?', V[1][1], 'eur', { key: 'vd' }), w: 0.7 },
+    { part: N('What is the delta of the straddle today?', D[0][0], 'n', { key: 'd0', abs: 0.003 }), must: true },
+    { part: N('What is its delta at the up node?', D[1][0], 'n', { key: 'du', abs: 0.003 }), w: 0.6 },
+    { part: N('What is its delta at the down node?', D[1][1], 'n', { key: 'dd', abs: 0.003 }), w: 0.6 },
+  ], 4, 5);
+  const sol = p_(`At maturity the straddle pays |S<sub>T</sub> − ${f2(d.X)}|. Rolling back with π = ${f4(c.pi)}: up node ${e2(V[1][0])}, down node ${e2(V[1][1])}, today ${e2(V[0][0])} (= call ${e2(c.V[0][0])} + put ${e2(p.V[0][0])}).`) +
+    p_(`Delta = call delta + put delta = 2Δ<sub>c</sub> − 1: today ${f4(D[0][0])}, up ${f4(D[1][0])}, down ${f4(D[1][1])}. The straddle is long gamma: its delta rises after an up move and falls after a down move.`);
+  const kk = calc(), disc = Math.exp(-d.r * d.dt), g = Math.exp(d.r * d.dt), S = c.S, pi = c.pi;
+  kk.s(`**Dividend-adjusted price:** $S^* = ${tn(d.S)} - ${tn(d.D)} \\times e^{-${tn(d.r, 4)} \\times 0.25} = ${tn(d.Ss, 4)}$.`);
+  kk.s(`**Tree:** $u = e^{${tn(d.sig, 4)} \\times 0.5} = ${tn(d.u, 6)}$, $d = ${tn(d.d, 6)}$, $\\pi = \\frac{${tn(g, 6)} - ${tn(d.d, 6)}}{${tn(d.u, 6)} - ${tn(d.d, 6)}} = ${tn(pi, 6)}$; share prices after 3 months (cum dividend) ${tn(S[1][0], 4)} and ${tn(S[1][1], 4)}, after 6 months ${tn(S[2][0], 4)}, ${tn(S[2][1], 4)}, ${tn(S[2][2], 4)}.`);
+  kk.s(`**Straddle payoffs:** $|S_T - X|$: $|${tn(S[2][0], 4)} - ${tn(d.X)}| = ${tn(V[2][0], 4)}$, $|${tn(S[2][1], 4)} - ${tn(d.X)}| = ${tn(V[2][1], 4)}$, $|${tn(S[2][2], 4)} - ${tn(d.X)}| = ${tn(V[2][2], 4)}$.`);
+  kk.r(`**Up node:** $V_u = ${bwd(disc, pi, V[2][0], V[2][1])}$.`, 'vu', V[1][0]);
+  kk.r(`**Down node:** $V_d = ${bwd(disc, pi, V[2][1], V[2][2])}$.`, 'vd', V[1][1]);
+  kk.r(`**Today:** $V_0 = ${bwd(disc, pi, V[1][0], V[1][1])}$.`, 'v0', V[0][0]);
+  kk.r(`**Delta today:** $\\frac{V_u - V_d}{S_u - S_d} = \\frac{${tn(V[1][0], 4)} - ${tn(V[1][1], 4)}}{${tn(S[1][0], 4)} - ${tn(S[1][1], 4)}} = ${tn(D[0][0], 6)}$.`, 'd0', D[0][0]);
+  kk.r(`**Delta at the up node:** $\\frac{${tn(V[2][0], 4)} - ${tn(V[2][1], 4)}}{${tn(S[2][0], 4)} - ${tn(S[2][1], 4)}} = ${tn(D[1][0], 6)}$.`, 'du', D[1][0]);
+  kk.r(`**Delta at the down node:** $\\frac{${tn(V[2][1], 4)} - ${tn(V[2][2], 4)}}{${tn(S[2][1], 4)} - ${tn(S[2][2], 4)}} = ${tn(D[1][1], 6)}$.`, 'dd', D[1][1]);
+  return { ...withCalc(Q('PS3.ex3g', '3', html, parts), kk.steps), solution: sol };
+}
+
 const T = (key: string, name: string, gen: () => Question, fromPs = true) => ({ key, name, gen, fromPs });
 const short = (key: string, topic: string) => () => shortAnswer(key, topic, BANK[topic].MC);
 
-export const PROBLEM_SETS: { id: string; title: string; topic: string; types: { key: string; name: string; gen: () => Question; fromPs: boolean }[] }[] = [
+export const PROBLEM_SETS: { id: string; title: string; topic: string; label?: string; source?: string; types: { key: string; name: string; gen: () => Question; fromPs: boolean }[] }[] = [
   { id: '1', topic: '1', title: 'Bounds, parity and early exercise (exercises 1, 2A, 4A–B)', types: [
     T('PS1.ex1', 'American options: values, bounds, parity and immediate exercise (ex. 1)', PS1_ex1),
     T('PS1.ex2a', 'Arbitrage-free bid and ask of puts from call quotes (ex. 2A)', retag('PS1.ex2a', G.L1_putInterval)),
@@ -153,18 +265,21 @@ export const PROBLEM_SETS: { id: string; title: string; topic: string; types: { 
     T('PS1.dividend', 'Dividends: bounds and early exercise of calls', retag('PS1.dividend', G.L1_dividend), false),
     T('PS1.short', 'Short answers', short('PS1.short', '1'), false),
   ] },
-  { id: '2', topic: '2', title: 'Trading strategies (exercises 2B, 3F, 4C–E)', types: [
+  { id: '2', topic: '2', title: 'Trading strategies (exercises 2B–C, 3F, 4C–E, 5A–B)', types: [
     T('PS2.ex2b', 'Cheapest butterfly and its payoff table (ex. 2B)', retag('PS2.ex2b', G.L2_butterfly)),
     T('PS2.ex3f', 'Straddle: a bet on a big move (ex. 3F)', retag('PS2.ex3f', () => G.strategyQ(4))),
+    T('PS2.ex2c', 'Butterfly with calls before maturity (ex. 2C)', PS2_ex2c),
     T('PS2.ex4', 'Portfolio of long and short options: value and payoff (ex. 4C–E)', retag('PS2.ex4', G.L2_portfolio)),
+    T('PS2.ex5ab', 'Index calls and puts: intrinsic value, payoff and type of bet (ex. 5A–B)', PS2_ex5ab),
     T('PS2.strategy', 'Spreads, strangles and butterflies', retag('PS2.strategy', G.L2_strategy), false),
     T('PS2.identify', 'Name the strategy', retag('PS2.identify', G.L2_identify), false),
     T('PS2.diagram', 'Read the payoff diagram: strike, costs, break-even', retag('PS2.diagram', L2_diagram), false),
     T('PS2.points', 'Points of the payoff diagram without a plot', retag('PS2.points', L2_points), false),
     T('PS2.short', 'Short answers', short('PS2.short', '2'), false),
   ] },
-  { id: '3', topic: '3', title: 'Binomial trees (exercises 3A–E, 5C–D)', types: [
+  { id: '3', topic: '3', title: 'Binomial trees (exercises 3A–E, 3G, 5C–D)', types: [
     T('PS3.ex3', 'Two-period tree with a discrete dividend: call, American call, put (ex. 3)', retag('PS3.ex3', G.L3_dividendTree)),
+    T('PS3.ex3g', 'Straddle value and delta at every node of the tree (ex. 3G)', PS3_ex3g),
     T('PS3.ex5', 'Index options with a dividend yield, monthly tree (ex. 5)', retag('PS3.ex5', G.L3_yield)),
     T('PS3.replicate', 'One-period replication and arbitrage', retag('PS3.replicate', G.L3_replicate), false),
     T('PS3.american', 'American versus European put', retag('PS3.american', G.L3_american), false),
@@ -187,6 +302,22 @@ export const PROBLEM_SETS: { id: string; title: string; topic: string; types: { 
     T('PS5.participation', 'Capital-protected note: participation rate', retag('PS5.participation', G.L5_participation), false),
     T('PS5.reverse', 'Reverse convertible: coupon', retag('PS5.reverse', G.L5_reverse), false),
     T('PS5.short', 'Short answers', short('PS5.short', '5'), false),
+  ] },
+  { id: '7', topic: '7', label: 'Problem set 2', source: 'problem set 2', title: 'Greeks and hedging (exercises 1–7)', types: [
+    T('PS7.ex1a', 'Options table: missing prices and Greeks from put-call parity (ex. 1.1)', GR.PS7_ex1a),
+    T('PS7.ex1b', 'Portfolio Greeks, delta hedge and delta-gamma hedge over 24 hours (ex. 1.2–1.6)', GR.PS7_ex1b),
+    T('PS7.ex2a', 'Exercise probability, missing Greeks and a simulated price path (ex. 2.1, 2.2, 2.5)', GR.PS7_ex2a),
+    T('PS7.ex2b', 'Weekly delta hedging of written calls and puts: table B (ex. 2.3–2.4)', GR.PS7_ex2b),
+    T('PS7.ex3', 'Written calls hedged with puts or with shares, then delta and gamma (ex. 3)', GR.PS7_ex3),
+    T('PS7.ex4', 'Risk profile of delta-hedged portfolios (ex. 4)', retag('PS7.ex4', GR.L7_exposure)),
+    T('PS7.ex5', 'Calls, forwards, puts and shares: delta, gamma and a monthly hedge (ex. 5)', GR.PS7_ex5),
+    T('PS7.ex6a', 'Guaranteed product with puts: α for the margin (ex. 6A–B)', retag7('PS7.ex6a', () => G.guaranteedQ(true))),
+    T('PS7.ex6', 'Delta-hedging the guaranteed product with shares or with calls (ex. 6C–D)', GR.PS7_ex6),
+    T('PS7.ex7', 'Missing Greeks, parity arbitrage, a strangle and its value a day later (ex. 7)', GR.PS7_ex7),
+    T('PS7.greeks', 'Delta, gamma and theta of one option', retag('PS7.greeks', GR.L7_greeks), false),
+    T('PS7.taylor', 'Change in value over a day from delta, gamma and theta', retag('PS7.taylor', GR.L7_taylor), false),
+    T('PS7.rebalance', 'Delta hedging with rebalancing along a price path', retag('PS7.rebalance', GR.L7_rebalance), false),
+    T('PS7.short', 'Short answers', short('PS7.short', '7'), false),
   ] },
 ];
 
