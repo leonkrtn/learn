@@ -7,11 +7,13 @@ import { calcView } from '@/lib/calc';
 import { fmtSolution } from '@/lib/engine/grade';
 import { localizeText } from '@/lib/numfmt';
 import type { Question } from '@/lib/engine/types';
-import { resolveExplainer, type Explainer } from '@/lib/explain';
+import { explainerKey, resolveExplainer, withOverrides, type Explainer } from '@/lib/explain';
 import { formulasOf, stepLabel } from '@/lib/sheetEntry';
 import { allTypes, type SubjectModule } from '@/lib/subject';
 import Icon from './Icons';
+import ReportMistake from './ReportMistake';
 import Rich from './Rich';
+import { useSubject } from './SubjectContext';
 
 // Loaded on demand: the entry editors bring MathLive along.
 const SheetComposer = dynamic(() => import('./SheetComposer'), { ssr: false, loading: () => <section className="sheetcomposer" aria-label="Loading"><span className="skel w40" /><span className="skel w80" /></section> });
@@ -78,13 +80,16 @@ function Lightbox({ kicker, title, onClose, actions, onEscape, onPick, overlay, 
 }
 
 function useTypeInfo(mod: SubjectModule, typeKey: string) {
+  const { overrides } = useSubject();
   return useMemo(() => {
     const type = allTypes(mod).find(t => t.key === typeKey);
     const ps = mod.problemSets?.find(p => p.types.some(t => t.key === typeKey));
     const theory = mod.theory.find(p => p.types.includes(typeKey)) || (!ps && type ? mod.theory.find(p => p.topic === type.topic) : undefined);
     const unit = ps ? `${ps.label ?? 'Problem set ' + ps.id}: ${ps.title}` : mod.topics.find(t => t.id === type?.topic)?.name || '';
-    return { type, theory, unit, e: resolveExplainer(mod.explain, typeKey) };
-  }, [mod, typeKey]);
+    // The explanation from code with the moderators' active corrections in place; `owner` is the type it belongs to.
+    const owner = explainerKey(mod.explain, typeKey);
+    return { type, theory, unit, owner, e: withOverrides(resolveExplainer(mod.explain, typeKey), owner, overrides) };
+  }, [mod, typeKey, overrides]);
 }
 
 /** The general method of the question type, kept short next to the calculation. */
@@ -136,7 +141,8 @@ function answerOf(q: Question, k: number): string {
  */
 export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Question; part: number; onClose: () => void }) {
   const typeKey = mod.typeKeyOf(q.fam);
-  const { type, theory, unit, e } = useTypeInfo(mod, typeKey);
+  const { type, theory, unit, owner, e } = useTypeInfo(mod, typeKey);
+  const { role } = useSubject();
   const view = useMemo(() => calcView(q, part), [q, part]);
   const p = q.parts[part];
   const single = q.parts.length === 1 && p.type === 'mc';
@@ -146,15 +152,31 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
   const topic = type && mod.topics.some(t => t.id === type.topic) ? type.topic : null;
   const steps = useMemo(() => view ? [...view.earlier.flatMap(g => g.steps), ...view.own] : null, [view]);
   const canSheet = !!e || !!steps?.length;
-  const actions = canSheet ? <SheetButton state={sheet} setState={setSheet} /> : undefined;
   const [picked, setPicked] = useState<Picked | null>(null);
   const [adding, setAdding] = useState<Picked | null>(null);
+  const [report, setReport] = useState(false);
+  const actions = <>
+    {owner && role !== 'user' && (
+      <Link className="act" href={`/s/${mod.slug}/explain/${encodeURIComponent(owner)}`} target="_blank" title="Correct this explanation (opens in a new tab)">
+        <Icon name="edit" size={16} />Edit
+      </Link>
+    )}
+    {owner && (
+      <button type="button" className={'act' + (report ? ' on' : '')} aria-expanded={report} title="Report a mistake in this explanation"
+        onClick={() => { setPicked(null); setReport(r => !r); }}>
+        <Icon name="flag" size={16} />Report
+      </button>
+    )}
+    {canSheet && <SheetButton state={sheet} setState={setSheet} />}
+  </>;
   const onEscape = () => {
+    if (report) { setReport(false); return true; }
     if (picked) { setPicked(null); return true; }
     if (sheet !== 'open') return false;
     setSheet('closed'); return true;
   };
   const overlay = <>
+    {report && owner && <ReportMistake slug={mod.slug} typeKey={owner} q={q} hasCalc={!!view} onClose={() => setReport(false)} />}
     {picked && (
       <div className="pickpop" role="dialog" aria-label="Add formula to the cheatsheet" style={{ left: picked.x, top: picked.y }}>
         <p>Add this formula to your cheatsheet?</p>
@@ -168,7 +190,9 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
     {adding && <FormulaToSheet mod={mod} tex={adding.tex} title={adding.label || type?.name || ''} topic={topic}
       onClose={() => setAdding(null)} onSaved={() => setSheet('saved')} />}
   </>;
-  const box = { actions, onEscape, onPick: setPicked, overlay };
+  // A formula click closes the report form; a click elsewhere or scrolling leaves it open.
+  const onPick = (p: Picked | null) => { if (p) setReport(false); setPicked(p); };
+  const box = { actions, onEscape, onPick, overlay };
   const hint = <p className="note picknote">Click any formula to put it on your cheatsheet with your own comment.</p>;
   const sheetRow = sheet === 'open'
     ? <SheetComposer mod={mod} title={type?.name || 'Explanation'} topic={topic} e={e} steps={steps} onSaved={() => setSheet('saved')} onCancel={() => setSheet('closed')} />

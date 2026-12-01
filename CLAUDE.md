@@ -34,6 +34,7 @@ Every question type in `allTypes(mod)` (lecture and problem-set types, concept t
 - Write it with the `ex` template from `lib/explain.ts`: sections `@task`, `@idea`, `@steps` (numbered list), `@example`, `@solution` (numbered list), `@answer`, `@pitfalls` (bullet list). Markdown with `$…$` formulas, `| tables |` and `~~~` code blocks; `\`` gives an inline-code backtick, `\$` a literal dollar sign.
 - The worked example uses fixed numbers in the exact format of the generated question; compute every number, do not estimate. Keep € amounts outside formulas (KaTeX has no € glyph).
 - A problem-set type that practises the same calculation as a lecture type maps to it by key (`'PS2.rating': 'L2.riskyDebt'`); give it its own explanation when the task differs.
+- Moderators correct explanations without touching the code: a row in `explain_overrides` (subject, owning type key from `explainerKey`, section) replaces that section for everyone while `active`; `withOverrides` in `lib/explain.ts` merges them in the lightbox, and the code version stays the fallback. Editing happens at `/s/<slug>/explain/<type>` (`components/ExplainEditor.tsx`, linked from *Edit* in the lightbox). Only the admin turns overrides off and on and names moderators (`moderators`, `grant_moderator`, `revoke_moderator`, `my_role`); a moderator's edit leaves a turned-off override off. Every user can *Report* a mistake (`explain_reports`); moderators handle reports under Settings → Moderation.
 
 ## Conventions
 

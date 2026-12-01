@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { cache } from 'react';
 import type { TypeStat } from '@/components/SubjectContext';
 import type { ConceptBank } from './engine/types';
+import type { ExplainOverride } from './explain';
 
 export type SubjectRow = { slug: string; name: string; short_name: string; trimester_id: number; sort: number };
 export type TrimesterRow = { id: number; name: string; sort: number };
@@ -37,12 +38,25 @@ export const getDecks = cache(async (sb: SupabaseClient, slug: string): Promise<
 /** Cards available to study now: due reviews plus new cards up to the daily limit. */
 export const studyable = (d: DeckRow, newPerDay: number) => d.due + Math.min(d.fresh, Math.max(0, newPerDay - d.new_today));
 
+/** 'admin' and 'moderator' may correct explanations; the admin also names moderators and turns corrections off. */
+export type Role = 'admin' | 'moderator' | 'user';
+
+/** Cached per request. */
+export const getRole = cache(async (sb: SupabaseClient): Promise<Role> => {
+  const { data } = await sb.rpc('my_role');
+  return data === 'admin' || data === 'moderator' ? data : 'user';
+});
+
+export const OVERRIDE_COLS = 'subject_slug, type_key, section, body, active, updated_at, updated_by';
+
 export const loadSubject = cache(async (sb: SupabaseClient, slug: string) => {
-  const [subj, concepts, settings, stats] = await Promise.all([
+  const [subj, concepts, settings, stats, overrides, role] = await Promise.all([
     sb.from('subjects').select('slug, name, short_name, trimester_id, sort, trimesters(name)').eq('slug', slug).maybeSingle(),
     sb.from('concept_items').select('topic, kind, text, correct, distractors').eq('subject_slug', slug),
     sb.from('user_settings').select('settings').eq('subject_slug', slug).maybeSingle(),
     sb.from('type_stats').select('type_key, answers, correct, ema').eq('subject_slug', slug),
+    sb.from('explain_overrides').select(OVERRIDE_COLS).eq('subject_slug', slug).eq('active', true),
+    getRole(sb),
   ]);
   const statMap: Record<string, TypeStat> = {};
   for (const r of (stats.data || []) as (TypeStat & { type_key: string })[]) statMap[r.type_key] = { answers: r.answers, correct: r.correct, ema: r.ema };
@@ -53,6 +67,9 @@ export const loadSubject = cache(async (sb: SupabaseClient, slug: string) => {
     bank: rowsToBank((concepts.data || []) as ConceptRow[]),
     settings: (settings.data?.settings || null) as Record<string, unknown> | null,
     stats: statMap,
+    /** Active corrections of explanations by moderators. */
+    overrides: (overrides.data || []) as ExplainOverride[],
+    role,
     error: subj.error || concepts.error,
   };
 });

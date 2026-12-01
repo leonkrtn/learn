@@ -1078,3 +1078,40 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .mrbody b { font-size: calc(14.5px * var(--fs)); margin-right: 10px; }
 .mrbody .muted { font-size: calc(12.5px * var(--fs)); }
 .mrbody p { margin: 4px 0 0; color: var(--ink-2); font-size: calc(14.5px * var(--fs)); max-width: var(--measure); }
+
+/* ---------- moderation ---------- */
+.pickpop.reportpop { top: 72px; right: var(--gutter); width: 400px; }
+.reportpop .field { margin-bottom: 10px; }
+.reportpop textarea, .modnote textarea {
+  display: block; width: 100%; resize: vertical; padding: 8px 10px; border: 1px solid var(--field); border-radius: var(--r-sm); background: #fff; font-size: calc(14.5px * var(--fs)); line-height: 1.5;
+}
+.reportpop textarea:focus, .exsec textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+.reportpop .err { margin: 0 0 4px; min-height: 1.2em; }
+.expedit .pagehead .note { max-width: var(--measure); margin: 6px 0 0; }
+.exsec { padding: 18px 0 14px; border-top: 1px solid var(--rule); }
+.exsec header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+.exsec h2 { margin: 0; font-size: calc(17px * var(--fs)); }
+.exstate { font-size: calc(13.5px * var(--fs)); color: var(--muted); }
+.exstate.off { color: var(--wrong); }
+.exgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.exin textarea {
+  display: block; width: 100%; resize: vertical; min-height: 120px; padding: 10px 12px; border: 1px solid var(--field); border-radius: var(--r-sm);
+  background: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: calc(13.5px * var(--fs)); line-height: 1.55;
+}
+.explaincol.exprev { padding: 10px 16px 12px; background: var(--glass-fill); border: 1px solid var(--rule); border-radius: var(--r-sm); min-height: 120px; }
+.explaincol.exprev .pitfall, .explaincol.exprev .exanswer { margin-top: 0; }
+.exwarn { margin: 8px 0 0; padding: 0; list-style: none; color: var(--wrong); font-size: calc(13.5px * var(--fs)); min-height: 1.2em; }
+.excode { margin: 6px 0 0; font-size: calc(14px * var(--fs)); }
+.excode > summary { cursor: pointer; color: var(--muted); }
+.excode pre { margin: 8px 0 0; padding: 10px 12px; background: var(--soft); border: 1px solid var(--rule); border-radius: var(--r-sm); white-space: pre-wrap; font-size: calc(13px * var(--fs)); }
+.exsec .composerbar { margin-top: 8px; min-height: 36px; }
+.moderation .sechead { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin: 32px 0 12px; }
+.moderation .sechead h2.sec { margin: 0; }
+.moderation .err { min-height: 1.2em; margin: 0; }
+.moderation .markrow:first-child { border-top: 0; }
+.modempty { margin: 4px 0 12px; }
+.mrbody p.modmsg { white-space: pre-wrap; color: var(--ink); }
+.mrbody p.modstate { font-size: calc(13.5px * var(--fs)); }
+.mrbody p.modstate.off { color: var(--wrong); }
+.modacts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex: none; }
+.modadd { padding: 12px 0 8px; border-top: 1px solid var(--rule); }

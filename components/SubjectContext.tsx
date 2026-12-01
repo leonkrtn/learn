@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { nextEma } from '@/lib/engine/select';
 import type { ConceptBank } from '@/lib/engine/types';
+import type { ExplainOverride } from '@/lib/explain';
+import type { Role } from '@/lib/queries';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { getSubject } from '@/subjects';
 import type { SubjectModule } from '@/lib/subject';
@@ -29,6 +31,9 @@ type Ctx = {
   /** Lecture of the question on screen, so the cheatsheet drawer can file a new entry under it. */
   focusTopic: string | null;
   setFocusTopic: (t: string | null) => void;
+  /** Active corrections of explanations, applied over the explanations from code. */
+  overrides: ExplainOverride[];
+  role: Role;
 };
 
 const SubjectCtx = createContext<Ctx | null>(null);
@@ -39,8 +44,10 @@ export function useSubject(): Ctx {
   return c;
 }
 
-export function SubjectProvider({ slug, bank, initialSettings, initialStats, children }: {
+export function SubjectProvider({ slug, bank, initialSettings, initialStats, overrides, role, children }: {
   slug: string;
+  overrides: ExplainOverride[];
+  role: Role;
   bank: ConceptBank;
   initialSettings: Partial<Settings> | null;
   initialStats: Record<string, TypeStat>;
@@ -68,7 +75,7 @@ export function SubjectProvider({ slug, bank, initialSettings, initialStats, chi
     }).then(({ error }) => setSyncError(error ? 'Your last answer was not saved: ' + error.message : null));
   }, [slug]);
 
-  const value = useMemo(() => ({ mod, bank, settings, saveSettings, stats, record, syncError, focusTopic, setFocusTopic }),
-    [mod, bank, settings, saveSettings, stats, record, syncError, focusTopic]);
+  const value = useMemo(() => ({ mod, bank, settings, saveSettings, stats, record, syncError, focusTopic, setFocusTopic, overrides, role }),
+    [mod, bank, settings, saveSettings, stats, record, syncError, focusTopic, overrides, role]);
   return <SubjectCtx.Provider value={value}>{children}</SubjectCtx.Provider>;
 }
