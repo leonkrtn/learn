@@ -12,6 +12,7 @@ import * as G from './generators';
 import * as G3 from './gen3';
 import * as G4 from './gen4';
 import * as G6 from './gen6';
+import * as G8 from './gen8';
 import { EUR, JPY, USD, pv, sum } from './util';
 
 const f2 = (x: number) => fmtNum(x, 2);
@@ -267,7 +268,7 @@ export function X8_q1(): Question {
   c.r(`**Terminal value:** $FCFF_6 = ${tn(d.f1)} \\times (1 + ${tp(d.g1)})^4 \\times (1 + ${tp(d.g2)}) = ${tn(d.f1 * Math.pow(1 + d.g1, 4) * (1 + d.g2))}$; $\\frac{${tn(d.f1 * Math.pow(1 + d.g1, 4) * (1 + d.g2))} / (${tp(d.wacc)} - ${tp(d.g2)})}{(1 + ${tp(d.wacc)})^5} = ${tn(d.V.pvT)}$.`, 'pvT', d.V.pvT);
   c.r(`**Firm value:** $${tn(d.V.pvH)} + ${tn(d.V.pvT)} = ${tn(d.V.fv)}$ (\\$ million).`, 'fv', d.V.fv);
   c.r(`**Equity:** debt is ${tn(d.wd * 100, 0)}% of value: $${tn(d.V.fv)} \\times ${tn(1 - d.wd)} = ${tn(d.V.fv * (1 - d.wd))}$ (\\$ million).`, 'eq', d.V.fv * (1 - d.wd));
-  return withSolution(withCalc(Q('X8.q1', '4', barristaText(d, name), chooseParts(items, 4, 6)), c.steps));
+  return withSolution(withCalc(Q('X8.q1', '8', barristaText(d, name), chooseParts(items, 4, 6)), c.steps));
 }
 
 export function X8_q2(): Question {
@@ -284,7 +285,7 @@ export function X8_q2(): Question {
   c.r(`**Cost of capital:** $k_e = ${tn(d.rf * 100)}\\% + ${tn(d.blM, 4)} \\times ${tn(d.mrp * 100)}\\% = ${tn(d.keM * 100)}\\%$; $WACC = ${tn(d.keM * 100)}\\% \\times ${tn(1 - d.wd)} + ${tn(d.wd)} \\times ${tn(d.kd * 100)}\\% \\times ${tn(1 - d.t)} = ${tn(d.waccM * 100)}\\%$.`, 'waccM', d.waccM * 100);
   c.r(`**Firm value:** FCFF in year 1 $= ${tn(d.f1)}$; high growth $${tn(d.VM.pvH)}$ + terminal $${tn(d.VM.pvT)}$ $= ${tn(d.VM.fv)}$ (\\$ million), higher than for the private buyer.`, 'fvM', d.VM.fv);
   c.r(`**Why:** the total beta charges the undiversified owner for firm-specific risk; IPO investors hold diversified portfolios and price only market risk.`, 'why');
-  return withSolution(withCalc(Q('X8.q2', '4', barristaText(d, name), parts), c.steps));
+  return withSolution(withCalc(Q('X8.q2', '8', barristaText(d, name), parts), c.steps));
 }
 
 // =====================================================================
@@ -617,9 +618,16 @@ export const PROBLEM_SETS: PsDef[] = [
     T('X7.regression', 'Predicted multiple from a regression', '7', () => G6.L7_regression('predict'), false),
     T('X7.short', 'Short answers', '7', short('X7.short', '7', BANK['7'].MC), false),
   ] },
-  { id: 'X8', topic: '4', label: 'Extra questions, lecture 8', source: 'the extra question', title: 'Valuing a private company', types: [
-    T('X8.q1', 'Private firm: salary adjustment, total beta, firm and equity value (a, b)', '4', X8_q1),
-    T('X8.q2', 'The same firm valued for an IPO (c)', '4', X8_q2),
+  { id: 'X8', topic: '8', label: 'Extra questions, lecture 8', source: 'the extra question', title: 'Valuing a private company, leverage and APV', types: [
+    T('X8.q1', 'Private firm: salary adjustment, total beta, firm and equity value (a, b)', '8', X8_q1),
+    T('X8.q2', 'The same firm valued for an IPO (c)', '8', X8_q2),
+    T('X8.illiquid', 'Illiquidity discount in a private sale', '8', G8.L8_illiquid, false),
+    T('X8.beta', 'Beta for an undiversified owner', '8', G8.L8_beta, false),
+    T('X8.lbo', 'Leveraged buyout: ROE and D/E', '8', G8.L8_lbo, false),
+    T('X8.distress', 'Distress costs and the optimal amount of debt', '8', G8.L8_distress, false),
+    T('X8.apv', 'APV with tax shields and distress costs', '8', () => G8.L8_apv(), false),
+    T('X8.optimal', 'Optimal leverage: WACC across debt ratios', '8', G8.L8_optimal, false),
+    T('X8.short', 'Short answers', '8', short('X8.short', '8', BANK['8'].MC), false),
   ] },
   { id: 'E21', topic: '2', label: 'Exam 2021/22', source: 'the exam', title: 'Growth, implied premium, beta with fixed debt, valuation with changing leverage', types: [
     T('E21.q1', 'Part I, Q1: EBIT growth from reinvestment and return on capital', '3', E21_q1),

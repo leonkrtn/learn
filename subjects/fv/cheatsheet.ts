@@ -61,6 +61,10 @@ $$WACC=\tfrac{E}{V}k_e+\tfrac{D}{V}k_d(1-t)$$ market weights; $E/V=1/(1+D/E)$.`)
 
   // Lecture 7
   B('7', 'Multiples', r`Equity/equity or EV/firm (P/EBITDA invalid). $\frac{P}{E}=\text{payout}\frac{1+g}{r-g}$, forward $\frac{\text{payout}}{r-g}$, $\frac{P}{BV}=ROE\cdot\frac{P}{E}$, PEG $=\frac{P/E}{g\cdot100}$. Price from EV/EBITDA: $(m\cdot EBITDA-D+C)/N$. Exit: $m\cdot$metric$_n/(1+r)^n$ × survival. Use median; outliers; cross-check DCF.`),
+
+  // Lecture 8
+  B('8', 'Private firms', r`Illiquidity discount on equity (≈25% profitable, \$10m revenues; more if small or loss-making; less if liquid assets, healthy, large, IPO likely). Private → private: discount; → public buyer or IPO: none. Undiversified owner: $\beta_{adj}=\frac{\beta_U}{\rho_{i,m}}=\frac{\sigma_i}{\sigma_m}$.`),
+  B('8', 'Leverage and APV', r`LBO: $ROE=\frac{NI}{E}=ROA+(ROA-r_D(1-t))\frac{D}{E}$. $PV_{DC}=\pi_{default}\,PV_{BC}$. $V_L=V_U+PV_{TS}-PV_{DC}$, $r_U=\frac{E}{E+D}r_E+\frac{D}{E+D}r_D$ or $r_f+\beta_U MRP$. $PV_{TS}$: schedule $\sum\frac{\tau r_D D_{t-1}}{(1+r_D)^t}$; perpetual $\tau D$; coverage $\tau k V_U$. Optimum: max $V_L$ = min WACC, $\beta_L=\beta_U(1+(1-t)\frac{D}{E})$.`),
 ];
 
 /** Hand-written entries per lecture, followed by the lecture's key facts from the concept bank. */

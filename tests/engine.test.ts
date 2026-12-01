@@ -22,6 +22,7 @@ import pif from '../subjects/pif';
 import { colL, normSInv, taxOf, code } from '../subjects/pif/generators';
 import fv from '../subjects/fv';
 import { impliedReturn, rateOf } from '../subjects/fv/gen4';
+import { ILLIQ, L8_apv } from '../subjects/fv/gen8';
 
 const BANKS: Record<string, typeof BANK> = { fvcs: BANK, fv: FV_BANK, fi: FI_BANK, ifd: IFD_BANK, fd: FD_BANK, pif: PIF_BANK };
 
@@ -313,6 +314,12 @@ test('FV reproduces the lecture and exam numbers', () => {
   assert.ok(Math.abs(impliedReturn(1468.36, cfs, 0.0402) - 0.0839) < 0.0005);
   // Synthetic rating table: coverage 4.17 → BBB.
   assert.equal(rateOf(2500 / 600)[1], 'BBB');
+  // Lecture 8: base illiquidity discount of 25% for a profitable firm with $10m revenues; every APV debt policy runs.
+  assert.equal(ILLIQ.find(r => r.rev === 10)!.prof, 0.25);
+  for (const policy of ['perp', 'sched', 'cover'] as const) for (let i = 0; i < 300; i++) {
+    const q = L8_apv(policy), vl = q.calc!.find(s => s.key === 'vl')!.value!, vu = q.calc!.find(s => s.key === 'vu')!.value!;
+    assert.ok(Number.isFinite(vl) && vl > 0 && vu > 0, policy);
+  }
 });
 
 test('FV mock exam: 5 + 3 + 10 questions, 100 points, every question maps to a known type', () => {
@@ -326,7 +333,7 @@ test('FV mock exam: 5 + 3 + 10 questions, 100 points, every question maps to a k
       for (const q of p.qs) assert.ok(keys.has(fv.typeKeyOf(q.fam)), 'unknown type ' + q.fam);
     }
     const lectures = ex.parts[2].qs.map(q => q.topic);
-    assert.equal(new Set(lectures).size, 7, 'Part III covers every lecture');
+    assert.equal(new Set(lectures).size, 8, 'Part III covers every lecture');
   }
 });
 
