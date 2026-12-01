@@ -10,6 +10,7 @@ export const LECTURES: Record<string, string> = {
   '4': 'Black-Scholes and the Lognormal Model',
   '5': 'Structured Products',
   '6': 'Forwards, Futures and Swaps',
+  '7': 'The Greeks and Hedging',
 };
 
 export const BANK: ConceptBank = {
@@ -184,6 +185,39 @@ export const BANK: ConceptBank = {
       { q: 'The quoted forward price of a share without dividends is above S e^(rT). What is the arbitrage?', correct: ['Borrow S, buy the share and sell it forward: at maturity deliver the share for the forward price and repay S e^(rT).'], distractors: ['Short the share, invest the proceeds and buy forward.', 'Buy the forward and the share.', 'There is no arbitrage with forwards.'] },
       { q: 'What is the par swap rate?', correct: ['The fixed rate that makes the swap worth zero: (1 − DF_n)/Σ DF_t for annual payments.'], distractors: ['The current one-year zero rate.', 'The average of the zero rates.', 'The floating rate at the last reset.'] },
       { q: 'Why is a futures position marked to market daily?', correct: ['Gains and losses are settled every day through the margin account, which limits the credit risk between the parties.'], distractors: ['To change the delivery price every day.', 'Because futures cannot be held to maturity.', 'To pay the exchange’s fees.'] },
+    ],
+  },
+  '7': {
+    T: [
+      'The delta of a Black-Scholes call is N(d1) and the delta of a put is N(d1) − 1.',
+      'A call and a put with the same strike and maturity have the same gamma.',
+      'Gamma is highest for at-the-money options close to maturity.',
+      'A share has a delta of 1 and a gamma of 0, so trading shares changes the delta but not the gamma of a portfolio.',
+      'Over a short period the change in value of a portfolio is approximately Δ·ΔS + ½Γ·ΔS² + Θ·Δt.',
+      'A delta-hedged position with positive gamma gains from large moves in either direction and loses theta when the price barely moves.',
+      'To make a portfolio gamma-neutral you need a traded option; shares and forwards have no gamma.',
+      'The delta of a long forward contract on one share is 1: its value S − K e^(−rT) moves one-for-one with S.',
+      'Delta hedging must be rebalanced as the share price and time change, because delta itself changes.',
+      'A long call and a short put with the same strike and maturity form a synthetic forward with delta 1 and gamma 0.',
+      'Put-call parity implies Θc − Θp = −rX e^(−rT) (annual theta).',
+      'Rebalancing a delta hedge only at discrete dates leaves a gain or loss that depends on the gamma of the position.',
+    ],
+    F: [
+      'Buying shares makes a portfolio gamma-neutral.',
+      'A delta-neutral portfolio cannot lose money over the next day.',
+      'The gamma of a put is the negative of the gamma of a call with the same strike.',
+      'Deep out-of-the-money options have the highest gamma.',
+      'A written call that is delta-hedged with shares gains from large moves in the share price.',
+      'Theta of a long option position is usually positive.',
+      'Once set up, a delta hedge never needs to be adjusted.',
+      'Hedging written calls by selling puts reduces the gamma risk of the position.',
+    ],
+    MC: [
+      { q: 'A portfolio has gamma Γ_P. How many units of a traded option with gamma Γ_O make it gamma-neutral?', correct: ['−Γ_P/Γ_O, followed by a trade in shares that restores delta-neutrality.'], distractors: ['−Δ_P/Δ_O.', 'Γ_P/Γ_O, and no further trade.', 'It is impossible without changing the volatility.'] },
+      { q: 'What happens over one day to a delta-hedged portfolio with positive gamma if the share barely moves?', correct: ['It loses a little: the theta that pays for positive gamma.'], distractors: ['It gains a little from theta.', 'Its value is unchanged because it is delta-neutral.', 'It loses the full premium of the options.'] },
+      { q: 'A bank has written calls and hedges them with shares, rebalancing weekly. Where does the remaining profit or loss come from?', correct: ['From the gamma of the position: between rebalancing dates delta changes with the share price.'], distractors: ['From the expected return of the share.', 'From the dividend yield only.', 'There is none: a weekly delta hedge is perfect.'] },
+      { q: 'Why is hedging a short put position on a share that falls far below the strike with calls of the same strike a poor idea?', correct: ['The call delta becomes tiny, so the number of calls needed explodes and their gamma does not match the puts’.'], distractors: ['Calls cannot be traded below the strike.', 'Calls have negative delta.', 'Because calls and puts always have the same delta.'] },
+      { q: 'How is the delta of a European put related to the delta of a call with the same strike and maturity?', correct: ['Δp = Δc − 1, by differentiating put-call parity with respect to S.'], distractors: ['Δp = −Δc.', 'Δp = Δc.', 'Δp = 1 − Δc.'] },
     ],
   },
 };

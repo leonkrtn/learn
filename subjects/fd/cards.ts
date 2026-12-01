@@ -1,4 +1,4 @@
-// Official FD flashcards: definitions, formulas and results from the lectures and problem set 1.
+// Official FD flashcards: definitions, formulas and results from the lectures and problem sets 1 and 2.
 // Seeded into Supabase by `npm run seed:sql`. Fronts and backs may contain simple HTML.
 
 export type SeedCard = { key: string; front: string; back: string };
@@ -53,4 +53,12 @@ export const CARDS: SeedCard[] = [
   { key: 'l6-margin', front: 'Futures margin account', back: 'Gains and losses settled daily. Below the maintenance margin ⇒ margin call back to the initial margin.' },
   { key: 'l6-hedge', front: 'Minimum-variance hedge', back: 'h* = ρ σ<sub>S</sub>/σ<sub>F</sub>; contracts N* = h* Q<sub>A</sub>/Q<sub>F</sub>. Index futures: N = (β* − β)V/(F × multiplier).' },
   { key: 'l6-swap', front: 'Interest rate swap', back: 'Receive-fixed value = B<sub>fix</sub> − B<sub>fl</sub>; B<sub>fl</sub> = notional right after a reset. Par rate s = (1 − DF<sub>n</sub>)/Σ DF<sub>t</sub>.' },
+  // Greeks and hedging
+  { key: 'l7-delta', front: 'Delta of a call and a put', back: 'Δ<sub>c</sub> = N(d1), Δ<sub>p</sub> = N(d1) − 1; Δ<sub>c</sub> − Δ<sub>p</sub> = 1 from put-call parity. A share or a forward on one share has delta 1.' },
+  { key: 'l7-gamma', front: 'Gamma', back: 'Γ = N′(d1)/(Sσ√T), the same for a call and a put with the same strike and maturity; largest at the money near maturity; zero for shares, forwards and futures.' },
+  { key: 'l7-theta', front: 'Theta', back: 'Θ<sub>c</sub> = −SN′(d1)σ/(2√T) − rXe<sup>−rT</sup>N(d2); Θ<sub>p</sub> = Θ<sub>c</sub> + rXe<sup>−rT</sup> (per year; ÷ 365 for a day). Long options usually have negative theta.' },
+  { key: 'l7-taylor', front: 'Change in value over a short period', back: 'ΔV ≈ Δ·ΔS + ½Γ·ΔS² + Θ·Δt. Delta-hedged: ½Γ·ΔS² + Θ; break-even |ΔS| = √(−2Θ/Γ).' },
+  { key: 'l7-dg', front: 'Delta-gamma hedge', back: 'Buy w = −Γ<sub>P</sub>/Γ<sub>O</sub> traded options, then hold −(Δ<sub>P</sub> + wΔ<sub>O</sub>) shares. Only theta remains over a day.' },
+  { key: 'l7-rebal', front: 'Dynamic delta hedging (table B)', back: 'Hold −Δ<sub>position</sub> shares; at each date add interest to the account, trade the change in delta and settle it through the account. Hedged = payoffs + shares × S<sub>T</sub> + account. Discrete rebalancing leaves gamma risk.' },
+  { key: 'l7-profile', front: 'Risk profile of a delta-hedged position', back: 'Γ > 0: U-shaped, gains from large moves, loses theta on a quiet day. Γ < 0: ∩-shaped. Long call + short put with the same strike: synthetic forward, Γ = 0.' },
 ];

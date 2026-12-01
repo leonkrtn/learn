@@ -267,4 +267,66 @@ False. A straddle bets on a big move; staying near the strike is its worst case.
 - "An inverted strangle starts with an outflow": false.
 - "n butterflies change the peak strike": false.
 `,
+
+  'PS2.ex2c': ex`
+@task
+A butterfly spread with calls set up from bid-ask quotes. You value it before maturity — one and two months before — with Black-Scholes, including the initial cost carried forward, and describe how the curve changes.
+
+@idea
+Before maturity each call is worth its Black-Scholes value with the time left τ. The position (net of what it cost) is
+
+$$V = c(X_1) - 2c(X_2) + c(X_3) - \text{cost}\cdot e^{r(T-\tau)}$$
+
+With much time left the three calls largely offset each other and the curve is flat; as maturity approaches it sharpens towards the tent-shaped payoff with its peak at $X_2$.
+
+@steps
+1. Cost: asks of $X_1$ and $X_3$ minus twice the bid of $X_2$.
+2. For each date and share price: $d_1$, $d_2$ and $c$ for the three strikes, with τ = time left.
+3. Combine $c_1 - 2c_2 + c_3$ and subtract the cost grown at $r$ for the time elapsed.
+
+@example
+$S = 50$, strikes 45, 50, 55, asks 6.40 and 1.10, bid 2.90 at 50; 3 months, $r = 5\%$, $\sigma = 30\%$. Value at $S = 50$ one and two months before maturity.
+
+@solution
+1. Cost $6.40 + 1.10 - 2 \times 2.90 = 1.70$.
+2. One month before: $c(45) = 5.3881$, $c(50) = 1.8293$, $c(55) = 0.3412$; combination 2.0707; cost carried $1.70e^{0.05 \times 2/12} = 1.7142$; value 0.3564.
+3. Two months before: $c(45) = 5.9243$, $c(50) = 2.6444$, $c(55) = 0.8973$; combination 1.5328; cost carried 1.7071; value −0.1744.
+
+@answer
+€0.36 one month and −€0.17 two months before maturity: the curve rises towards the payoff peak as maturity approaches.
+
+@pitfalls
+- Using the maturity payoff instead of option values before maturity.
+- Carrying the cost forward over the full life instead of the time elapsed.
+- Forgetting the factor 2 on the middle strike.
+`,
+
+  'PS2.ex5ab': ex`
+@task
+A fund holds long index calls (strike above the index) and long index puts (strike below). You give the current intrinsic value, the payoff for several index levels at maturity and the type of bet.
+
+@idea
+Intrinsic value $= n_c\max(S - X_c, 0) + n_p\max(X_p - S, 0)$; with the index between the strikes it is zero. The payoff is zero between the strikes and rises with slope $n_c$ above $X_c$ and $n_p$ below $X_p$: a **long strangle**, a bet on volatility. If $n_c > n_p$ the fund gains more from a rise than from a fall of the same size.
+
+@steps
+1. Intrinsic value at today's index.
+2. Payoff at each index level: only one leg pays outside the strikes.
+3. Compare $n_c$ and $n_p$ for the tilt.
+
+@example
+1,000 calls with $X = 3{,}800$, 500 puts with $X = 3{,}600$, index 3,700. Payoff at 3,400, 3,700 and 4,000.
+
+@solution
+1. $1{,}000 \times 0 + 500 \times 0 = 0$.
+2. At 3,400: $500 \times 200 = 100{,}000$; at 3,700: 0; at 4,000: $1{,}000 \times 200 = 200{,}000$.
+3. $n_c > n_p$: tilted towards a rise.
+
+@answer
+Intrinsic value 0; payoffs 100,000, 0 and 200,000 index points; a long strangle tilted towards a rise.
+
+@pitfalls
+- Calling a zero intrinsic value a zero option value (the options still have time value).
+- Mixing up which leg pays above and below the strikes.
+- Calling it a straddle (that needs the same strike).
+`,
 };

@@ -97,6 +97,18 @@ Long forward value $f=(F_0-K)e^{-rT}=S_0e^{-qT}-Ke^{-rT}$; zero at inception.`),
   B('6', 'Futures and hedging', r`Daily settlement; below maintenance ⇒ call back to **initial** margin. Constant rates: futures = forward price.
 $h^*=\rho\frac{\sigma_S}{\sigma_F}$, $N^*=\frac{h^*Q_A}{Q_F}$. Index: $N=(\beta^*-\beta)\frac V{F\cdot\text{mult}}$ (negative = sell). Long asset ⇒ short futures.`),
   B('6', 'Swaps', r`Receive fixed: $V=B_{fix}-B_{fl}$, $B_{fl}=L$ right after a reset. $B_{fix}=KL\sum DF_t+L\,DF_n$, $DF_t=e^{-z_tt}$. Par rate $s=\frac{1-DF_n}{\sum DF_t}$; $V=(K-s)L\sum DF_t$. Pay fixed = $-V$.`),
+
+  // Topic 7: Greeks and hedging
+  B('7', 'Greeks (no income)', r`$\Delta_c=N(d_1)$, $\Delta_p=N(d_1)-1$, $\Gamma=\frac{N'(d_1)}{S\sigma\sqrt T}$, $N'(x)=\frac{e^{-x^2/2}}{\sqrt{2\pi}}$.
+$$\Theta_c=-\frac{SN'(d_1)\sigma}{2\sqrt T}-rXe^{-rT}N(d_2)$$
+$\Theta_p=\Theta_c+rXe^{-rT}$ (annual; ÷365 per day). Parity: $\Delta_c-\Delta_p=1$, $\Gamma_c=\Gamma_p$. Share/forward: $\Delta=1$, $\Gamma=0$.`),
+  B('7', 'Hedging and the one-day change', r`Portfolio: $\sum n_ix_i$ (short $n<0$). $\Delta V\approx\Delta\,\Delta S+\tfrac12\Gamma\Delta S^2+\Theta\,\Delta t$.
+Delta hedge: $-\Delta$ shares ⇒ $\tfrac12\Gamma\Delta S^2+\Theta$; break-even $|\Delta S|=\sqrt{-2\Theta/\Gamma}$.
+Delta-gamma: $w=-\Gamma_P/\Gamma_O$ options, then $-(\Delta_P+w\Delta_O)$ shares ⇒ $\Theta_P+w\Theta_O$.`),
+  B('7', 'Table B (rebalancing)', r`$t=0$: account $=$ premium $-h_0S_0$, $h=-\Delta_{pos}$. Each date: interest $=B(e^{r\Delta t}-1)$; trade $h_t-h_{t-1}$; $B_t=B_{t-1}+\text{int}-\text{trade}\cdot S_t$. Maturity: hedged $=$ payoffs $+hS_T+B_T$; unhedged $=$ payoffs $+$ premium$\cdot e^{rT}$. Written options = short gamma: lose on big moves.`),
+  B('7', 'PS2 in numbers', r`Nokia: $\Delta=127.54$, $\Gamma=-24.78$; sell 127.54 shares; $\Delta S=-0.5$: $-2.12$; buy 107.74 puts, sell 77.98 shares.
+AZT: sell 1,933 puts or buy 290 shares; delta-gamma: 1,166.67 puts + 465 shares.
+Telefonica: $c=224.90$, $f=520.75$, $\Delta=13{,}800$, $\Gamma=0$ (synthetic forward).`),
 ];
 
 /** Hand-written entries per lecture, followed by the lecture's key facts from the concept bank. */

@@ -1568,7 +1568,32 @@ insert into public.concept_items (subject_slug, topic, kind, text, correct, dist
   ('fd', '6', 'F', 'The convenience yield raises the forward price of a commodity.', null, null),
   ('fd', '6', 'MC', 'The quoted forward price of a share without dividends is above S e^(rT). What is the arbitrage?', array['Borrow S, buy the share and sell it forward: at maturity deliver the share for the forward price and repay S e^(rT).']::text[], array['Short the share, invest the proceeds and buy forward.', 'Buy the forward and the share.', 'There is no arbitrage with forwards.']::text[]),
   ('fd', '6', 'MC', 'What is the par swap rate?', array['The fixed rate that makes the swap worth zero: (1 − DF_n)/Σ DF_t for annual payments.']::text[], array['The current one-year zero rate.', 'The average of the zero rates.', 'The floating rate at the last reset.']::text[]),
-  ('fd', '6', 'MC', 'Why is a futures position marked to market daily?', array['Gains and losses are settled every day through the margin account, which limits the credit risk between the parties.']::text[], array['To change the delivery price every day.', 'Because futures cannot be held to maturity.', 'To pay the exchange’s fees.']::text[]);
+  ('fd', '6', 'MC', 'Why is a futures position marked to market daily?', array['Gains and losses are settled every day through the margin account, which limits the credit risk between the parties.']::text[], array['To change the delivery price every day.', 'Because futures cannot be held to maturity.', 'To pay the exchange’s fees.']::text[]),
+  ('fd', '7', 'T', 'The delta of a Black-Scholes call is N(d1) and the delta of a put is N(d1) − 1.', null, null),
+  ('fd', '7', 'T', 'A call and a put with the same strike and maturity have the same gamma.', null, null),
+  ('fd', '7', 'T', 'Gamma is highest for at-the-money options close to maturity.', null, null),
+  ('fd', '7', 'T', 'A share has a delta of 1 and a gamma of 0, so trading shares changes the delta but not the gamma of a portfolio.', null, null),
+  ('fd', '7', 'T', 'Over a short period the change in value of a portfolio is approximately Δ·ΔS + ½Γ·ΔS² + Θ·Δt.', null, null),
+  ('fd', '7', 'T', 'A delta-hedged position with positive gamma gains from large moves in either direction and loses theta when the price barely moves.', null, null),
+  ('fd', '7', 'T', 'To make a portfolio gamma-neutral you need a traded option; shares and forwards have no gamma.', null, null),
+  ('fd', '7', 'T', 'The delta of a long forward contract on one share is 1: its value S − K e^(−rT) moves one-for-one with S.', null, null),
+  ('fd', '7', 'T', 'Delta hedging must be rebalanced as the share price and time change, because delta itself changes.', null, null),
+  ('fd', '7', 'T', 'A long call and a short put with the same strike and maturity form a synthetic forward with delta 1 and gamma 0.', null, null),
+  ('fd', '7', 'T', 'Put-call parity implies Θc − Θp = −rX e^(−rT) (annual theta).', null, null),
+  ('fd', '7', 'T', 'Rebalancing a delta hedge only at discrete dates leaves a gain or loss that depends on the gamma of the position.', null, null),
+  ('fd', '7', 'F', 'Buying shares makes a portfolio gamma-neutral.', null, null),
+  ('fd', '7', 'F', 'A delta-neutral portfolio cannot lose money over the next day.', null, null),
+  ('fd', '7', 'F', 'The gamma of a put is the negative of the gamma of a call with the same strike.', null, null),
+  ('fd', '7', 'F', 'Deep out-of-the-money options have the highest gamma.', null, null),
+  ('fd', '7', 'F', 'A written call that is delta-hedged with shares gains from large moves in the share price.', null, null),
+  ('fd', '7', 'F', 'Theta of a long option position is usually positive.', null, null),
+  ('fd', '7', 'F', 'Once set up, a delta hedge never needs to be adjusted.', null, null),
+  ('fd', '7', 'F', 'Hedging written calls by selling puts reduces the gamma risk of the position.', null, null),
+  ('fd', '7', 'MC', 'A portfolio has gamma Γ_P. How many units of a traded option with gamma Γ_O make it gamma-neutral?', array['−Γ_P/Γ_O, followed by a trade in shares that restores delta-neutrality.']::text[], array['−Δ_P/Δ_O.', 'Γ_P/Γ_O, and no further trade.', 'It is impossible without changing the volatility.']::text[]),
+  ('fd', '7', 'MC', 'What happens over one day to a delta-hedged portfolio with positive gamma if the share barely moves?', array['It loses a little: the theta that pays for positive gamma.']::text[], array['It gains a little from theta.', 'Its value is unchanged because it is delta-neutral.', 'It loses the full premium of the options.']::text[]),
+  ('fd', '7', 'MC', 'A bank has written calls and hedges them with shares, rebalancing weekly. Where does the remaining profit or loss come from?', array['From the gamma of the position: between rebalancing dates delta changes with the share price.']::text[], array['From the expected return of the share.', 'From the dividend yield only.', 'There is none: a weekly delta hedge is perfect.']::text[]),
+  ('fd', '7', 'MC', 'Why is hedging a short put position on a share that falls far below the strike with calls of the same strike a poor idea?', array['The call delta becomes tiny, so the number of calls needed explodes and their gamma does not match the puts’.']::text[], array['Calls cannot be traded below the strike.', 'Calls have negative delta.', 'Because calls and puts always have the same delta.']::text[]),
+  ('fd', '7', 'MC', 'How is the delta of a European put related to the delta of a call with the same strike and maturity?', array['Δp = Δc − 1, by differentiating put-call parity with respect to S.']::text[], array['Δp = −Δc.', 'Δp = Δc.', 'Δp = 1 − Δc.']::text[]);
 
 delete from public.concept_items where subject_slug = 'pif';
 insert into public.concept_items (subject_slug, topic, kind, text, correct, distractors) values
@@ -2068,7 +2093,14 @@ insert into public.cards (deck_id, front, back, sort, ext_key) values
   ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Value of a forward contract', 'Long: f = (F<sub>0</sub> − K)e<sup>−rT</sup>; zero at inception.', 37, 'l6-value'),
   ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Futures margin account', 'Gains and losses settled daily. Below the maintenance margin ⇒ margin call back to the initial margin.', 38, 'l6-margin'),
   ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Minimum-variance hedge', 'h* = ρ σ<sub>S</sub>/σ<sub>F</sub>; contracts N* = h* Q<sub>A</sub>/Q<sub>F</sub>. Index futures: N = (β* − β)V/(F × multiplier).', 39, 'l6-hedge'),
-  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Interest rate swap', 'Receive-fixed value = B<sub>fix</sub> − B<sub>fl</sub>; B<sub>fl</sub> = notional right after a reset. Par rate s = (1 − DF<sub>n</sub>)/Σ DF<sub>t</sub>.', 40, 'l6-swap')
+  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Interest rate swap', 'Receive-fixed value = B<sub>fix</sub> − B<sub>fl</sub>; B<sub>fl</sub> = notional right after a reset. Par rate s = (1 − DF<sub>n</sub>)/Σ DF<sub>t</sub>.', 40, 'l6-swap'),
+  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Delta of a call and a put', 'Δ<sub>c</sub> = N(d1), Δ<sub>p</sub> = N(d1) − 1; Δ<sub>c</sub> − Δ<sub>p</sub> = 1 from put-call parity. A share or a forward on one share has delta 1.', 41, 'l7-delta'),
+  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Gamma', 'Γ = N′(d1)/(Sσ√T), the same for a call and a put with the same strike and maturity; largest at the money near maturity; zero for shares, forwards and futures.', 42, 'l7-gamma'),
+  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Theta', 'Θ<sub>c</sub> = −SN′(d1)σ/(2√T) − rXe<sup>−rT</sup>N(d2); Θ<sub>p</sub> = Θ<sub>c</sub> + rXe<sup>−rT</sup> (per year; ÷ 365 for a day). Long options usually have negative theta.', 43, 'l7-theta'),
+  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Change in value over a short period', 'ΔV ≈ Δ·ΔS + ½Γ·ΔS² + Θ·Δt. Delta-hedged: ½Γ·ΔS² + Θ; break-even |ΔS| = √(−2Θ/Γ).', 44, 'l7-taylor'),
+  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Delta-gamma hedge', 'Buy w = −Γ<sub>P</sub>/Γ<sub>O</sub> traded options, then hold −(Δ<sub>P</sub> + wΔ<sub>O</sub>) shares. Only theta remains over a day.', 45, 'l7-dg'),
+  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Dynamic delta hedging (table B)', 'Hold −Δ<sub>position</sub> shares; at each date add interest to the account, trade the change in delta and settle it through the account. Hedged = payoffs + shares × S<sub>T</sub> + account. Discrete rebalancing leaves gamma risk.', 46, 'l7-rebal'),
+  ('5f1d8b37-2e9c-4a6b-b7d4-9c3e0a1f7b05', 'Risk profile of a delta-hedged position', 'Γ > 0: U-shaped, gains from large moves, loses theta on a quiet day. Γ < 0: ∩-shaped. Long call + short put with the same strike: synthetic forward, Γ = 0.', 47, 'l7-profile')
 on conflict (deck_id, ext_key) do update set front = excluded.front, back = excluded.back, sort = excluded.sort;
 
 insert into public.decks (id, subject_slug, owner_id, name, source) values ('9a2e6c14-7d3b-4f8a-b5e1-3c8d2f6a9b06', 'pif', null, 'PIF core concepts', 'official') on conflict (id) do update set name = excluded.name;
