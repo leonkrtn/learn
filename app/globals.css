@@ -669,6 +669,19 @@ dialog.explain::backdrop { background: rgba(16, 17, 20, 0.38); -webkit-backdrop-
 .sheetpick { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .sheetcomposer .centry { max-width: var(--content); }
 .sheetsaved { margin: 0; padding-top: 14px; padding-bottom: 14px; color: var(--right); font-size: calc(14.5px * var(--fs)); }
+.explainbody.pickable .rich .katex { cursor: pointer; border-radius: 3px; transition: background-color 0.12s; }
+.explainbody.pickable .rich .katex:hover { background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
+.picknote { margin: 16px 0 0; }
+.pickpop {
+  position: absolute; z-index: 5; width: 320px; padding: 12px 14px 10px; border-radius: var(--r-lg);
+  background: var(--glass-dense); box-shadow: var(--shadow); border: 1px solid var(--rule);
+}
+.pickpop p { margin: 0 0 8px; font-weight: 500; font-size: calc(14.5px * var(--fs)); }
+dialog.explain.sheetdlg { width: min(760px, 92vw); height: fit-content; max-height: 90vh; }
+.sheetdlg .explainin { height: auto; max-height: 90vh; }
+.sheetdlgbody { padding: 16px var(--gutter) 22px; overflow-y: auto; min-height: 0; }
+.sheetformula { padding: 4px 16px; margin-bottom: 16px; background: var(--soft); border: 1px solid var(--rule); border-radius: var(--r-sm); overflow-x: auto; }
+.sheetdlgbody .field { margin-bottom: 14px; }
 .explainbody { flex: 1; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 .explaincol { padding: 6px var(--gutter) 40px; }
 .explaincol.worked { border-left: 1px solid var(--rule); background: rgba(255, 255, 255, 0.45); min-height: 100%; }

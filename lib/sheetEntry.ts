@@ -27,3 +27,26 @@ export function sheetBody(pieces: SheetPiece[]): string {
   if (pieces.length === 1) return pieces[0].md.trim();
   return pieces.map(p => `## ${p.heading}\n\n${p.md.trim()}`).join('\n\n');
 }
+
+/** One formula of a Markdown text as `lib/rich.ts` renders it: `$$…$$` on its own line, `$…$` inline. */
+export type Formula = { tex: string; display: boolean };
+
+/**
+ * The formulas of a Markdown text in the order they appear on the page, so the n-th rendered formula (the n-th
+ * `.katex` element) maps to the n-th entry. Mirrors renderRich: code blocks hold no formulas, `\$` is a dollar sign.
+ */
+export function formulasOf(md: string): Formula[] {
+  const s = md.replace(/\r\n?/g, '\n').replace(/^(```|~~~)[^\n]*\n([\s\S]*?)\n?\1[ \t]*$/gm, '').replace(/\\\$/g, '\u0001');
+  const re = /\$\$([\s\S]+?)\$\$|\$([^\s$](?:[^$\n]*[^\s$])?)\$/g, out: Formula[] = [];
+  for (let m = re.exec(s); m; m = re.exec(s)) out.push(m[1] != null ? { tex: m[1].trim(), display: true } : { tex: m[2], display: false });
+  return out.map(f => ({ ...f, tex: f.tex.replace(/\u0001/g, '\\$') }));
+}
+
+/** The bold label that opens a calculation step ("**Delta hedge:** …"), as a title for the entry. */
+export function stepLabel(md: string): string {
+  const m = /^\s*\*\*([^*]+?)\*\*/.exec(md);
+  return m ? m[1].trim().replace(/:$/, '').trim() : '';
+}
+
+/** Entry body for one formula and the user's comment: the formula on its own line, the comment below it. */
+export const formulaBody = (tex: string, comment: string) => '$$' + tex + '$$' + (comment.trim() ? '\n\n' + comment.trim() : '');

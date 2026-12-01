@@ -2,28 +2,37 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { calcView } from '@/lib/calc';
 import { fmtSolution } from '@/lib/engine/grade';
 import { localizeText } from '@/lib/numfmt';
 import type { Question } from '@/lib/engine/types';
 import { resolveExplainer, type Explainer } from '@/lib/explain';
+import { formulasOf, stepLabel } from '@/lib/sheetEntry';
 import { allTypes, type SubjectModule } from '@/lib/subject';
 import Icon from './Icons';
 import Rich from './Rich';
 
-// Loaded on demand: the entry editor brings MathLive along.
+// Loaded on demand: the entry editors bring MathLive along.
 const SheetComposer = dynamic(() => import('./SheetComposer'), { ssr: false, loading: () => <section className="sheetcomposer" aria-label="Loading"><span className="skel w40" /><span className="skel w80" /></section> });
+const FormulaToSheet = dynamic(() => import('./FormulaToSheet'), { ssr: false });
 
 const LET = 'abcdefghij';
-const R = ({ src, className }: { src: string; className?: string }) => <Rich text={src} className={className} localize />;
+const R = ({ src, className }: { src: string; className?: string }) => <Rich text={src} className={className} localize source={src} />;
 /** A calculation step; fractions in display size so the numbers stay readable. */
-const Step = ({ md }: { md: string }) => <Rich text={md.replace(/\\frac(?=\{)/g, '\\dfrac')} localize />;
+const Step = ({ md }: { md: string }) => <Rich text={md.replace(/\\frac(?=\{)/g, '\\dfrac')} localize source={md} />;
+
+/** A formula clicked in the lightbox: its TeX, a title suggested by the step it sits in, and where the click was. */
+type Picked = { tex: string; label: string; x: number; y: number };
 const Html = ({ html, className }: { html: string; className?: string }) => <span className={className} dangerouslySetInnerHTML={{ __html: localizeText(html) }} />;
 
 /** Modal lightbox with a title and a close button; closes on Escape, the button or a click on the backdrop.
- *  `onEscape` may claim the Escape key (return true), e.g. to close an open editor first. */
-function Lightbox({ kicker, title, onClose, actions, onEscape, children }: { kicker: string; title: ReactNode; onClose: () => void; actions?: ReactNode; onEscape?: () => boolean; children: ReactNode }) {
+ *  `onEscape` may claim the Escape key (return true), e.g. to close an open editor first. A click on a formula in the
+ *  body calls `onPick` (null for a click anywhere else); `overlay` floats above the body. */
+function Lightbox({ kicker, title, onClose, actions, onEscape, onPick, overlay, children }: {
+  kicker: string; title: ReactNode; onClose: () => void; actions?: ReactNode; onEscape?: () => boolean;
+  onPick?: (p: Picked | null) => void; overlay?: ReactNode; children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -33,6 +42,19 @@ function Lightbox({ kicker, title, onClose, actions, onEscape, children }: { kic
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
   }, []);
+  const pick = (ev: MouseEvent) => {
+    if (!onPick) return;
+    const k = (ev.target as Element).closest('.katex'), host = k?.closest<HTMLElement>('[data-src]');
+    const d = ref.current;
+    if (!k || !host || !d) { onPick(null); return; }
+    const f = formulasOf(host.dataset.src || '')[Array.from(host.querySelectorAll('.katex')).indexOf(k)];
+    if (!f) { onPick(null); return; }
+    // The dialog is the containing block of the popover; keep it inside the dialog.
+    // Just below the formula (above it near the bottom edge), never over the formula itself.
+    const r = d.getBoundingClientRect(), fr = k.getBoundingClientRect(), x = Math.min(Math.max(ev.clientX - r.left - 40, 12), r.width - 332);
+    const below = fr.bottom - r.top + 8, y = below > r.height - 120 ? fr.top - r.top - 108 : below;
+    onPick({ tex: f.tex, label: stepLabel(host.dataset.src || ''), x, y });
+  };
   return (
     <dialog ref={ref} className="explain" aria-labelledby="explain-title" onClose={onClose}
       onCancel={ev => { if (onEscape?.()) ev.preventDefault(); }}
@@ -48,8 +70,9 @@ function Lightbox({ kicker, title, onClose, actions, onEscape, children }: { kic
             <button type="button" className="explainclose" aria-label="Close" onClick={() => ref.current?.close()}><Icon name="close" size={22} /></button>
           </div>
         </header>
-        <div className="explainbody">{children}</div>
+        <div className={'explainbody' + (onPick ? ' pickable' : '')} onClick={pick} onScroll={() => onPick?.(null)}>{children}</div>
       </div>
+      {overlay}
     </dialog>
   );
 }
@@ -124,7 +147,29 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
   const steps = useMemo(() => view ? [...view.earlier.flatMap(g => g.steps), ...view.own] : null, [view]);
   const canSheet = !!e || !!steps?.length;
   const actions = canSheet ? <SheetButton state={sheet} setState={setSheet} /> : undefined;
-  const onEscape = () => { if (sheet !== 'open') return false; setSheet('closed'); return true; };
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [adding, setAdding] = useState<Picked | null>(null);
+  const onEscape = () => {
+    if (picked) { setPicked(null); return true; }
+    if (sheet !== 'open') return false;
+    setSheet('closed'); return true;
+  };
+  const overlay = <>
+    {picked && (
+      <div className="pickpop" role="dialog" aria-label="Add formula to the cheatsheet" style={{ left: picked.x, top: picked.y }}>
+        <p>Add this formula to your cheatsheet?</p>
+        <div className="composerbar">
+          <span className="spacer" />
+          <button type="button" className="linkbtn" onClick={() => setPicked(null)}>No</button>
+          <button type="button" className="btn small" autoFocus onClick={() => { setAdding(picked); setPicked(null); }}>Yes, add</button>
+        </div>
+      </div>
+    )}
+    {adding && <FormulaToSheet mod={mod} tex={adding.tex} title={adding.label || type?.name || ''} topic={topic}
+      onClose={() => setAdding(null)} onSaved={() => setSheet('saved')} />}
+  </>;
+  const box = { actions, onEscape, onPick: setPicked, overlay };
+  const hint = <p className="note picknote">Click any formula to put it on your cheatsheet with your own comment.</p>;
   const sheetRow = sheet === 'open'
     ? <SheetComposer mod={mod} title={type?.name || 'Explanation'} topic={topic} e={e} steps={steps} onSaved={() => setSheet('saved')} onCancel={() => setSheet('closed')} />
     : sheet === 'saved' ? <SheetSaved mod={mod} /> : null;
@@ -132,7 +177,7 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
   if (!view) {
     // Concept questions and stored questions without a calculation: the reasoning plus the type's explanation.
     return (
-      <Lightbox kicker={unit || 'Explanation'} title={title} onClose={onClose} actions={actions} onEscape={onEscape}>
+      <Lightbox kicker={unit || 'Explanation'} title={title} onClose={onClose} {...box}>
         {sheetRow}
         <div className="explaincol">
           {q.solution && <section><h3>Why</h3><div className="qtext" dangerouslySetInnerHTML={{ __html: localizeText(q.solution) }} /></section>}
@@ -140,6 +185,7 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
             <section><h3>What the question asks</h3><R src={e.task} /></section>
             <section><h3>The idea</h3><R src={e.idea} /></section>
             <section className="pitfall"><h3>Common mistakes</h3><R src={e.pitfalls} /></section>
+            {hint}
           </>}
         </div>
         <div className="explaincol worked">
@@ -155,7 +201,7 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
   }
 
   return (
-    <Lightbox kicker={kicker} title={title} onClose={onClose} actions={actions} onEscape={onEscape}>
+    <Lightbox kicker={kicker} title={title} onClose={onClose} {...box}>
       {sheetRow}
       <div className="explaincol calccol">
         {view.earlier.length > 0 && (
@@ -179,6 +225,7 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
           </ol>
         </section>
         <section className="exanswer"><h3>Answer</h3><p>{answerOf(q, part)}</p></section>
+        {hint}
       </div>
       <div className="explaincol worked">
         {e ? <Method e={e} mod={mod} theory={theory} /> : null}
