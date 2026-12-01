@@ -1,7 +1,8 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { calcView } from '@/lib/calc';
 import { fmtSolution } from '@/lib/engine/grade';
 import { localizeText } from '@/lib/numfmt';
@@ -11,14 +12,18 @@ import { allTypes, type SubjectModule } from '@/lib/subject';
 import Icon from './Icons';
 import Rich from './Rich';
 
+// Loaded on demand: the entry editor brings MathLive along.
+const SheetComposer = dynamic(() => import('./SheetComposer'), { ssr: false, loading: () => <section className="sheetcomposer" aria-label="Loading"><span className="skel w40" /><span className="skel w80" /></section> });
+
 const LET = 'abcdefghij';
 const R = ({ src, className }: { src: string; className?: string }) => <Rich text={src} className={className} localize />;
 /** A calculation step; fractions in display size so the numbers stay readable. */
 const Step = ({ md }: { md: string }) => <Rich text={md.replace(/\\frac(?=\{)/g, '\\dfrac')} localize />;
 const Html = ({ html, className }: { html: string; className?: string }) => <span className={className} dangerouslySetInnerHTML={{ __html: localizeText(html) }} />;
 
-/** Modal lightbox with a title and a close button; closes on Escape, the button or a click on the backdrop. */
-function Lightbox({ kicker, title, onClose, children }: { kicker: string; title: ReactNode; onClose: () => void; children: ReactNode }) {
+/** Modal lightbox with a title and a close button; closes on Escape, the button or a click on the backdrop.
+ *  `onEscape` may claim the Escape key (return true), e.g. to close an open editor first. */
+function Lightbox({ kicker, title, onClose, actions, onEscape, children }: { kicker: string; title: ReactNode; onClose: () => void; actions?: ReactNode; onEscape?: () => boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -30,6 +35,7 @@ function Lightbox({ kicker, title, onClose, children }: { kicker: string; title:
   }, []);
   return (
     <dialog ref={ref} className="explain" aria-labelledby="explain-title" onClose={onClose}
+      onCancel={ev => { if (onEscape?.()) ev.preventDefault(); }}
       onClick={ev => { if (ev.target === ref.current) ref.current?.close(); }}>
       <div className="explainin">
         <header className="explainhead">
@@ -37,7 +43,10 @@ function Lightbox({ kicker, title, onClose, children }: { kicker: string; title:
             <p className="explainunit">{kicker}</p>
             <h2 id="explain-title">{title}</h2>
           </div>
-          <button type="button" className="explainclose" aria-label="Close" onClick={() => ref.current?.close()}><Icon name="close" size={22} /></button>
+          <div className="explainacts">
+            {actions}
+            <button type="button" className="explainclose" aria-label="Close" onClick={() => ref.current?.close()}><Icon name="close" size={22} /></button>
+          </div>
         </header>
         <div className="explainbody">{children}</div>
       </div>
@@ -74,6 +83,22 @@ function Method({ e, mod, theory }: { e: Explainer; mod: SubjectModule; theory?:
   );
 }
 
+type SheetState = 'closed' | 'open' | 'saved';
+
+/** Header button of the lightbox that opens the cheatsheet composer, and after saving a link to the cheatsheet. */
+function SheetButton({ state, setState }: { state: SheetState; setState: (s: SheetState) => void }) {
+  return (
+    <button type="button" className={'act' + (state === 'open' ? ' on' : '')} aria-expanded={state === 'open'} onClick={() => setState(state === 'open' ? 'closed' : 'open')}>
+      <Icon name="sheet" size={16} />{state === 'saved' ? 'Add again' : 'Add to cheatsheet'}
+    </button>
+  );
+}
+
+/** Confirmation after saving, with a link to the cheatsheet page. */
+const SheetSaved = ({ mod }: { mod: SubjectModule }) => (
+  <p className="sheetsaved">Added to your cheatsheet. <Link href={`/s/${mod.slug}/cheatsheet`}>Open the cheatsheet</Link></p>
+);
+
 /** The correct answer of a part as text. */
 function answerOf(q: Question, k: number): string {
   const p = q.parts[k];
@@ -94,11 +119,21 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
   const single = q.parts.length === 1 && p.type === 'mc';
   const kicker = [type?.name, unit].filter(Boolean).join(' · ');
   const title = single || p.type === 'mc' ? (type?.name || 'Explanation') : <><span className="partlbl">{LET[part]})</span> <Html html={p.prompt} /></>;
+  const [sheet, setSheet] = useState<SheetState>('closed');
+  const topic = type && mod.topics.some(t => t.id === type.topic) ? type.topic : null;
+  const steps = useMemo(() => view ? [...view.earlier.flatMap(g => g.steps), ...view.own] : null, [view]);
+  const canSheet = !!e || !!steps?.length;
+  const actions = canSheet ? <SheetButton state={sheet} setState={setSheet} /> : undefined;
+  const onEscape = () => { if (sheet !== 'open') return false; setSheet('closed'); return true; };
+  const sheetRow = sheet === 'open'
+    ? <SheetComposer mod={mod} title={type?.name || 'Explanation'} topic={topic} e={e} steps={steps} onSaved={() => setSheet('saved')} onCancel={() => setSheet('closed')} />
+    : sheet === 'saved' ? <SheetSaved mod={mod} /> : null;
 
   if (!view) {
     // Concept questions and stored questions without a calculation: the reasoning plus the type's explanation.
     return (
-      <Lightbox kicker={unit || 'Explanation'} title={title} onClose={onClose}>
+      <Lightbox kicker={unit || 'Explanation'} title={title} onClose={onClose} actions={actions} onEscape={onEscape}>
+        {sheetRow}
         <div className="explaincol">
           {q.solution && <section><h3>Why</h3><div className="qtext" dangerouslySetInnerHTML={{ __html: localizeText(q.solution) }} /></section>}
           {e && <>
@@ -120,7 +155,8 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
   }
 
   return (
-    <Lightbox kicker={kicker} title={title} onClose={onClose}>
+    <Lightbox kicker={kicker} title={title} onClose={onClose} actions={actions} onEscape={onEscape}>
+      {sheetRow}
       <div className="explaincol calccol">
         {view.earlier.length > 0 && (
           <section>
