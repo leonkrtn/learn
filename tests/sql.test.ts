@@ -55,6 +55,18 @@ test('content delta migrations run on top of setup.sql without duplicating rows'
   assert.deepEqual(await count(), before);
 });
 
+test('record_attempt_at keeps the time an offline answer was given', async () => {
+  const db = await boot();
+  await as(db, U1, async () => {
+    await db.query("select public.record_attempt_at('fvcs', 'L1.concept', '1', 'lite', 1, 1, null, now() - interval '2 days')");
+    await db.query("select public.record_attempt_at('fvcs', 'L1.concept', '1', 'lite', 1, 0, null, now() + interval '1 day')");
+  });
+  const rows = await as(db, U1, () => db.query<{ days: number }>("select round(extract(epoch from now() - created_at) / 86400)::int as days from public.attempts order by parts_correct desc"));
+  assert.deepEqual(rows.rows.map(r => r.days), [2, 0], 'a past time is kept, a future one becomes now()');
+  const st = await as(db, U1, () => db.query<{ answers: number; correct: number }>("select answers, correct from public.type_stats where type_key = 'L1.concept'"));
+  assert.deepEqual([st.rows[0].answers, st.rows[0].correct], [2, 1]);
+});
+
 test('record_attempt keeps stats per user; study_activity and resets', async () => {
   const db = await boot();
   await as(db, U1, async () => {

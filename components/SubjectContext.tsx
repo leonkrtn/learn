@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { nextEma } from '@/lib/engine/select';
 import type { ConceptBank } from '@/lib/engine/types';
 import type { ExplainOverride } from '@/lib/explain';
+import { recordAttempt } from '@/lib/offline/outbox';
 import type { Role } from '@/lib/queries';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { getSubject } from '@/subjects';
@@ -34,6 +35,8 @@ type Ctx = {
   /** Active corrections of explanations, applied over the explanations from code. */
   overrides: ExplainOverride[];
   role: Role;
+  /** The phone and offline app: no links to other pages, no marks, no cheatsheet editing, no moderation. */
+  lite: boolean;
 };
 
 const SubjectCtx = createContext<Ctx | null>(null);
@@ -44,8 +47,11 @@ export function useSubject(): Ctx {
   return c;
 }
 
-export function SubjectProvider({ slug, bank, initialSettings, initialStats, overrides, role, children }: {
+export function SubjectProvider({ slug, bank, initialSettings, initialStats, overrides, role, lite = false, onRecord, children }: {
   slug: string;
+  lite?: boolean;
+  /** Called with the updated statistic after each answer (the offline app keeps its stored copy current). */
+  onRecord?: (typeKey: string, s: TypeStat) => void;
   overrides: ExplainOverride[];
   role: Role;
   bank: ConceptBank;
@@ -56,6 +62,7 @@ export function SubjectProvider({ slug, bank, initialSettings, initialStats, ove
   const mod = getSubject(slug)!;
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, ...(initialSettings || {}) });
   const [stats, setStats] = useState(initialStats);
+  const statsRef = useRef(initialStats);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [focusTopic, setFocusTopic] = useState<string | null>(null);
 
@@ -66,16 +73,17 @@ export function SubjectProvider({ slug, bank, initialSettings, initialStats, ove
   }, [slug]);
 
   const record = useCallback((typeKey: string, topic: string, mode: string, total: number, correct: number, detail?: unknown) => {
-    setStats(prev => {
-      const p = prev[typeKey] || { answers: 0, correct: 0, ema: 0 };
-      return { ...prev, [typeKey]: { answers: p.answers + total, correct: p.correct + correct, ema: nextEma(p.ema, total, correct) } };
-    });
-    supabaseBrowser().rpc('record_attempt', {
-      p_subject: slug, p_type: typeKey, p_topic: topic, p_mode: mode, p_total: total, p_correct: correct, p_detail: detail ?? null,
-    }).then(({ error }) => setSyncError(error ? 'Your last answer was not saved: ' + error.message : null));
-  }, [slug]);
+    const p = statsRef.current[typeKey] || { answers: 0, correct: 0, ema: 0 };
+    const n = { answers: p.answers + total, correct: p.correct + correct, ema: nextEma(p.ema, total, correct) };
+    statsRef.current = { ...statsRef.current, [typeKey]: n };
+    setStats(statsRef.current);
+    onRecord?.(typeKey, n);
+    // Without a connection the answer waits on this device and is uploaded later (lib/offline/outbox.ts).
+    recordAttempt({ p_subject: slug, p_type: typeKey, p_topic: topic, p_mode: mode, p_total: total, p_correct: correct, p_detail: detail ?? null })
+      .then(({ error }) => setSyncError(error ? 'Your last answer was not saved: ' + error : null));
+  }, [slug, onRecord]);
 
-  const value = useMemo(() => ({ mod, bank, settings, saveSettings, stats, record, syncError, focusTopic, setFocusTopic, overrides, role }),
-    [mod, bank, settings, saveSettings, stats, record, syncError, focusTopic, overrides, role]);
+  const value = useMemo(() => ({ mod, bank, settings, saveSettings, stats, record, syncError, focusTopic, setFocusTopic, overrides, role, lite }),
+    [mod, bank, settings, saveSettings, stats, record, syncError, focusTopic, overrides, role, lite]);
   return <SubjectCtx.Provider value={value}>{children}</SubjectCtx.Provider>;
 }

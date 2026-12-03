@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { allTypes } from '@/lib/subject';
 import { getSubject } from '@/subjects';
+import DownloadButton from './DownloadButton';
 
 export type DashSubject = { slug: string; name: string; short: string; trimester: number; answers: number; correct: number };
 export type DashData = {
@@ -53,12 +54,15 @@ export default function DashboardView({ d }: { d: DashData }) {
               <section className="tri" key={t.id}>
                 <h2>{t.name}</h2>
                 {list.map(s => getSubject(s.slug) ? (
-                  <Link className="subjrow" href={`/s/${s.slug}`} key={s.slug}>
-                    <span className="code">{s.short}</span>
-                    <span className="name">{s.name}</span>
-                    <span className="meter" aria-hidden><span style={{ width: (s.answers ? Math.round(100 * s.correct / s.answers) : 0) + '%' }} /></span>
-                    <span className="k num">{s.answers ? <><b>{pct(s.correct, s.answers)}</b> of {s.answers}</> : 'not started'}</span>
-                  </Link>
+                  <div className="subjline" key={s.slug}>
+                    <Link className="subjrow" href={`/s/${s.slug}`}>
+                      <span className="code">{s.short}</span>
+                      <span className="name">{s.name}</span>
+                      <span className="meter" aria-hidden><span style={{ width: (s.answers ? Math.round(100 * s.correct / s.answers) : 0) + '%' }} /></span>
+                      <span className="k num">{s.answers ? <><b>{pct(s.correct, s.answers)}</b> of {s.answers}</> : 'not started'}</span>
+                    </Link>
+                    <DownloadButton slug={s.slug} name={s.name} />
+                  </div>
                 ) : (
                   <div className="subjrow off" key={s.slug}>
                     <span className="code">{s.short}</span><span className="name">{s.name}</span><span /><span className="k">In preparation</span>
@@ -84,6 +88,8 @@ export default function DashboardView({ d }: { d: DashData }) {
               <li key={i}><Link href={`/s/${m.slug}/mock`}><small>{getSubject(m.slug)?.short || m.slug}</small>{new Date(m.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</Link><span className="v num">{m.score.toFixed(1)} / {m.max}</span></li>
             ))}</ul>
           ) : <div className="empty">None taken yet.</div>}
+          <h3>Offline</h3>
+          <p className="empty">Download a subject with the arrow next to it to practise without a connection, on a plane for example. On an iPad, first add learn to the home screen (Share, Add to Home Screen) and download in that app.</p>
         </aside>
       </div>
     </div>
