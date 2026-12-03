@@ -141,8 +141,11 @@ function answerOf(q: Question, k: number): string {
  */
 export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Question; part: number; onClose: () => void }) {
   const typeKey = mod.typeKeyOf(q.fam);
-  const { type, theory, unit, owner, e } = useTypeInfo(mod, typeKey);
-  const { role } = useSubject();
+  const info = useTypeInfo(mod, typeKey);
+  const { type, unit, owner, e } = info;
+  const { role, lite } = useSubject();
+  // The phone and offline app have no other pages to link to and no cheatsheet or moderation.
+  const theory = lite ? undefined : info.theory;
   const view = useMemo(() => calcView(q, part), [q, part]);
   const p = q.parts[part];
   const single = q.parts.length === 1 && p.type === 'mc';
@@ -155,7 +158,7 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
   const [picked, setPicked] = useState<Picked | null>(null);
   const [adding, setAdding] = useState<Picked | null>(null);
   const [report, setReport] = useState(false);
-  const actions = <>
+  const actions = lite ? null : <>
     {owner && role !== 'user' && (
       <Link className="act" href={`/s/${mod.slug}/explain/${encodeURIComponent(owner)}`} target="_blank" title="Correct this explanation (opens in a new tab)">
         <Icon name="edit" size={16} />Edit
@@ -192,8 +195,8 @@ export function PartDialog({ mod, q, part, onClose }: { mod: SubjectModule; q: Q
   </>;
   // A formula click closes the report form; a click elsewhere or scrolling leaves it open.
   const onPick = (p: Picked | null) => { if (p) setReport(false); setPicked(p); };
-  const box = { actions, onEscape, onPick, overlay };
-  const hint = <p className="note picknote">Click any formula to put it on your cheatsheet with your own comment.</p>;
+  const box = { actions, onEscape, onPick: lite ? undefined : onPick, overlay };
+  const hint = lite ? null : <p className="note picknote">Click any formula to put it on your cheatsheet with your own comment.</p>;
   const sheetRow = sheet === 'open'
     ? <SheetComposer mod={mod} title={type?.name || 'Explanation'} topic={topic} e={e} steps={steps} onSaved={() => setSheet('saved')} onCancel={() => setSheet('closed')} />
     : sheet === 'saved' ? <SheetSaved mod={mod} /> : null;

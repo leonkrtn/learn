@@ -20,7 +20,9 @@ export type RunnerMode =
   | { kind: 'practice' }
   | { kind: 'cycle'; topic: string }
   | { kind: 'ps'; set?: string }
-  | { kind: 'marked'; topic?: string };
+  | { kind: 'marked'; topic?: string }
+  /** Phone and offline app: the given types, drawn one after another in memory. */
+  | { kind: 'lite'; types: string[] };
 
 type Tally = { a: number; c: number };
 
@@ -35,7 +37,7 @@ const markSeen = (s: QSet): QSet => ({ ...s, items: s.items.map((x, i) => i <= s
 const sameTime = (a: string | null, b: string | null) => !!a && !!b && Date.parse(a) === Date.parse(b);
 
 export default function Runner({ mode }: { mode: RunnerMode }) {
-  const { mod, bank, settings, stats, record, setFocusTopic } = useSubject();
+  const { mod, bank, settings, stats, record, setFocusTopic, lite } = useSubject();
   const types = useMemo(() => allTypes(mod), [mod]);
   const enabled = useMemo(() => {
     const on = settings.enabled ? new Set(settings.enabled) : null;
@@ -44,6 +46,7 @@ export default function Runner({ mode }: { mode: RunnerMode }) {
 
   const pool = useMemo(() => {
     if (mode.kind === 'cycle') return mod.types.filter(t => t.topic === mode.topic && enabled.includes(t));
+    if (mode.kind === 'lite') return mod.types.filter(t => mode.types.includes(t.key));
     if (mode.kind === 'ps') {
       const on = settings.ps ? new Set(settings.ps) : null;
       return (mod.problemSets || []).filter(p => !mode.set || p.id === mode.set).flatMap(p => p.types).filter(t => !on || on.has(t.key));
@@ -51,7 +54,7 @@ export default function Runner({ mode }: { mode: RunnerMode }) {
     return enabled;
   }, [mode, mod, enabled, settings.ps]);
 
-  const { marks, sigs, mark, unmark, error: markErr } = useMarks(mod.slug);
+  const { marks, sigs, mark, unmark, error: markErr } = useMarks(mod.slug, !lite);
   /** Marked questions to practise (Marked questions page), optionally of one lecture. */
   const markedPool = useMemo(() => mode.kind !== 'marked' || !marks ? [] : marks.filter(m => (!mode.topic || m.topic === mode.topic) && types.some(t => t.key === m.type_key)),
     [mode, marks, types]);
@@ -217,7 +220,7 @@ export default function Runner({ mode }: { mode: RunnerMode }) {
   const ownSig = useMemo(() => item ? questionSig(item.q) : null, [item]);
   const isMarked = !!ownSig && (sigs.has(ownSig) || (!!item?.mark && sigs.has(item.mark)));
   const toggleMark = useCallback(() => {
-    if (!item || !type || !ownSig || marks === null) return;
+    if (lite || !item || !type || !ownSig || marks === null) return;
     if (isMarked) { for (const s of [ownSig, item.mark]) if (s && sigs.has(s)) unmark(s); }
     else mark(item.q, type);
   }, [item, type, ownSig, marks, isMarked, sigs, mark, unmark]);
@@ -262,7 +265,9 @@ export default function Runner({ mode }: { mode: RunnerMode }) {
     return (
       <div className="page">
         <div className="endbox panel">
-          {mode.kind === 'marked'
+          {mode.kind === 'lite'
+              ? <><h2>No questions to practise</h2><p>Choose at least one lecture.</p></>
+              : mode.kind === 'marked'
               ? <><h2>No marked questions{mode.topic ? ` in lecture ${mode.topic}` : ''}</h2><p>While you practise, mark a question with <b>Mark</b> above it or the <kbd>M</kbd> key. It shows up here, and you can practise exactly these questions again with new numbers.</p></>
               : mode.kind === 'ps'
               ? <><h2>No question types selected</h2><p>Turn on at least one type on the <Link href={`/s/${mod.slug}/ps`}>problem sets page</Link>.</p></>
@@ -290,15 +295,15 @@ export default function Runner({ mode }: { mode: RunnerMode }) {
       <div className="panel qpanel">
         <div className="meta">
           <div className="qno">
-            {cycleInfo && !newest ? 'Earlier question' : `Question ${progress.pos} of ${progress.size}`}
+            {cycleInfo && !newest ? 'Earlier question' : mode.kind === 'lite' ? `Question ${progress.pos}` : `Question ${progress.pos} of ${progress.size}`}
             <small>{type.name}</small>
           </div>
           <div className="metar">
             <span>{tally.a ? <>Correct: <b>{tally.c}</b> of {tally.a}</> : `${unitName} ${type.topic}`}</span>
-            <button type="button" className={'act markq' + (isMarked ? ' on' : '')} onClick={toggleMark} aria-pressed={isMarked} disabled={marks === null}
+            {!lite && <button type="button" className={'act markq' + (isMarked ? ' on' : '')} onClick={toggleMark} aria-pressed={isMarked} disabled={marks === null}
               title={isMarked ? 'Remove from your marked questions (M)' : 'Mark to practise this question again later with new numbers (M)'}>
               <Icon name="flag" size={16} filled={isMarked} />{isMarked ? 'Marked' : 'Mark'}
-            </button>
+            </button>}
           </div>
         </div>
         <nav className="qnav" aria-label="Questions in this set">
@@ -340,8 +345,8 @@ export default function Runner({ mode }: { mode: RunnerMode }) {
             {st && st.answers > 0 && <><dt>Your rate</dt><dd>{Math.round(100 * st.correct / st.answers)}%</dd></>}
             <dt>{unitName}</dt><dd>{type.topic}</dd>
           </dl>
-          {theory && <Link className="raillink" href={`/s/${mod.slug}/theory/${theory.slug}`}>{theory.title}</Link>}
-          <p className="keys"><span><kbd>Enter</kbd> check, then next</span><span><kbd>a</kbd>–<kbd>e</kbd> or <kbd>t</kbd> <kbd>f</kbd> choose</span><span><kbd>R</kbd> same question, new numbers</span><span><kbd>M</kbd> mark the question</span><span><kbd>←</kbd> <kbd>→</kbd> earlier questions</span><span><Keys k="alt+C" /> cheatsheet</span><span><Keys k="alt+N" /> notes</span><Link href="/settings/help">All shortcuts</Link></p>
+          {theory && !lite && <Link className="raillink" href={`/s/${mod.slug}/theory/${theory.slug}`}>{theory.title}</Link>}
+          <p className="keys"><span><kbd>Enter</kbd> check, then next</span><span><kbd>a</kbd>–<kbd>e</kbd> or <kbd>t</kbd> <kbd>f</kbd> choose</span><span><kbd>R</kbd> same question, new numbers</span>{!lite && <span><kbd>M</kbd> mark the question</span>}<span><kbd>←</kbd> <kbd>→</kbd> earlier questions</span>{!lite && <><span><Keys k="alt+C" /> cheatsheet</span><span><Keys k="alt+N" /> notes</span><Link href="/settings/help">All shortcuts</Link></>}</p>
         </div>
       </aside>
     </div>

@@ -1,9 +1,10 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Instrument_Sans, Schibsted_Grotesk } from 'next/font/google';
 import { cookies, headers } from 'next/headers';
 import type { CSSProperties, ReactNode } from 'react';
-import Logo from '@/components/Logo';
+import OfflineSetup from '@/components/OfflineSetup';
 import { PrefsProvider } from '@/components/Prefs';
+import MobileApp from '@/components/lite/MobileApp';
 import { PREFS_COOKIE, SIZES, parsePrefs } from '@/lib/prefs';
 import { isMacUA } from '@/lib/shortcuts';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -16,7 +17,11 @@ const display = Schibsted_Grotesk({ subsets: ['latin'], variable: '--font-displa
 export const metadata: Metadata = {
   title: { default: 'learn', template: '%s · learn' },
   description: 'Exam practice with generated questions, flashcards and worked theory.',
+  // Added to the home screen, the site opens as an app and works offline for downloaded subjects (public/sw.js).
+  appleWebApp: { capable: true, title: 'learn', statusBarStyle: 'default' },
 };
+
+export const viewport: Viewport = { themeColor: '#eeede8' };
 
 /** Display preferences from the cookie; on a new device, from the account (then the cookie is written client-side). */
 async function loadPrefs() {
@@ -39,13 +44,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" className={`${sans.variable} ${display.variable}`} data-accent={prefs.accent} style={{ '--fs': String(SIZES[prefs.size]) } as CSSProperties}>
       <body>
-        <div className="gate">
-          <div>
-            <Logo size={36} />
-            <p>This site is built for laptop and desktop screens. Open it on a window at least 1024 pixels wide.</p>
-          </div>
-        </div>
-        <div className="app"><PrefsProvider initial={prefs} persist={persist} mac={mac}>{children}</PrefsProvider></div>
+        <PrefsProvider initial={prefs} persist={persist} mac={mac}>
+          {/* Below 1024 px: the phone app (concept questions, flashcards) instead of the full site. */}
+          <MobileApp />
+          <div className="app">{children}</div>
+        </PrefsProvider>
+        <OfflineSetup />
       </body>
     </html>
   );

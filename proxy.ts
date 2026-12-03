@@ -28,5 +28,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|vendor/|favicon.ico|.*\\.(?:svg|png|jpg|wasm)$).*)'],
+  // The service worker and the web app manifest load without a session (the manifest is fetched without cookies).
+  matcher: ['/((?!_next/static|_next/image|vendor/|favicon.ico|sw\\.js|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|wasm)$).*)'],
 };

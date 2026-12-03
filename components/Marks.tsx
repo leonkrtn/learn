@@ -7,12 +7,14 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 
 export type Mark = { id: string; type_key: string; topic: string; sig: string; q: Question; created_at: string };
 
-/** Your marked questions of a subject: loads them once, marks and unmarks with an optimistic update. */
-export function useMarks(slug: string) {
-  const [marks, setMarks] = useState<Mark[] | null>(null);
+/** Your marked questions of a subject: loads them once, marks and unmarks with an optimistic update.
+ *  Off (`enabled` false, the phone and offline app): no marks are loaded and none can be set. */
+export function useMarks(slug: string, enabled = true) {
+  const [marks, setMarks] = useState<Mark[] | null>(enabled ? null : []);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let live = true;
     const sb = supabaseBrowser();
     sb.auth.getUser().then(({ data }) =>
@@ -23,7 +25,7 @@ export function useMarks(slug: string) {
           setMarks((rows || []) as Mark[]);
         }));
     return () => { live = false; };
-  }, [slug]);
+  }, [slug, enabled]);
 
   const sigs = useMemo(() => new Set((marks || []).map(m => m.sig)), [marks]);
 

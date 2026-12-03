@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Rating, createEmptyCard, fsrs, type Card, type Grade } from 'ts-fsrs';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { saveReview } from '@/lib/offline/outbox';
 import { useSubject } from './SubjectContext';
 
 export type StudyCard = { id: string; front: string; back: string; state: Record<string, unknown> | null };
@@ -32,7 +32,13 @@ function fmtIvl(ms: number): string {
   return (d / 365).toFixed(1).replace(/\.0$/, '') + ' y';
 }
 
-export default function Study({ deckName, cards, newLimit }: { deckName: string; cards: StudyCard[]; newLimit: number }) {
+export default function Study({ deckName, cards, newLimit, onBack, onReviewed }: {
+  deckName: string; cards: StudyCard[]; newLimit: number;
+  /** Phone and offline app: back to its subject screen instead of the decks page. */
+  onBack?: () => void;
+  /** Called with each new card state (the offline app keeps its stored copy current). */
+  onReviewed?: (cardId: string, card: Card, isNew: boolean) => void;
+}) {
   const { mod } = useSubject();
   const router = useRouter();
   const initial = useMemo(() => {
@@ -70,15 +76,12 @@ export default function Study({ deckName, cards, newLimit }: { deckName: string;
     const again = next.due.getTime() - t.getTime() <= LEARN_AHEAD;
     setQueue(again ? [...rest, { ...cur, card: next, isNew: false }] : rest);
     setShown(false); setDone(d => d + 1); setNow(new Date());
-    const sb = supabaseBrowser();
-    const [a, b] = await Promise.all([
-      sb.from('card_states').upsert({ card_id: cur.id, due: next.due.toISOString(), fsrs: next }, { onConflict: 'user_id,card_id' }),
-      sb.from('card_reviews').insert({ card_id: cur.id, rating: g }),
-    ]);
-    const e = a.error || b.error;
-    setErr(e ? 'Review not saved: ' + e.message : null);
+    onReviewed?.(cur.id, next, cur.isNew);
+    // Without a connection the review waits on this device and is uploaded later (lib/offline/outbox.ts).
+    const { error } = await saveReview({ card_id: cur.id, due: next.due.toISOString(), fsrs: next, rating: g, isNew: cur.isNew });
+    setErr(error ? 'Review not saved: ' + error : null);
     busy.current = false;
-  }, [cur, shown, queue]);
+  }, [cur, shown, queue, onReviewed]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -97,7 +100,7 @@ export default function Study({ deckName, cards, newLimit }: { deckName: string;
 
   return (
     <div className="page">
-      <div className="pagehead"><h1>{deckName}</h1><span className="aside"><Link href={`/s/${mod.slug}/cards`} onClick={() => router.refresh()}>All decks</Link></span></div>
+      <div className="pagehead"><h1>{deckName}</h1><span className="aside">{onBack ? <button type="button" className="linkbtn" onClick={onBack}>All decks</button> : <Link href={`/s/${mod.slug}/cards`} onClick={() => router.refresh()}>All decks</Link>}</span></div>
       <div className="studymeta">
         <span>{done} reviewed</span>
         <span>{queue.length} in this session</span>
@@ -125,7 +128,7 @@ export default function Study({ deckName, cards, newLimit }: { deckName: string;
         <div className="endbox panel">
           <h2>Done for now</h2>
           <p>{done ? `You reviewed ${done} cards.` : 'Nothing to study in this deck right now.'} Cards come back on their own when it is a good time to repeat them.</p>
-          <Link className="btn" href={`/s/${mod.slug}/cards`} onClick={() => router.refresh()}>Back to decks</Link>
+          {onBack ? <button type="button" className="btn" onClick={onBack}>Back to decks</button> : <Link className="btn" href={`/s/${mod.slug}/cards`} onClick={() => router.refresh()}>Back to decks</Link>}
         </div>
       )}
       {err && <p className="err">{err}</p>}
