@@ -7,6 +7,7 @@ import { CHEATSHEET } from './cheatsheet';
 import { EXPLAIN } from './explain';
 import FormulaSheet from './FormulaSheet';
 import * as G from './generators';
+import * as G5 from './gen5';
 import { PROBLEM_SETS } from './ps';
 import { THEORY } from './theory';
 
@@ -26,6 +27,10 @@ const NUMERIC: [key: string, name: string, gen: () => Question][] = [
   ['L4.apv', 'APV with a debt schedule', G.L4_apv],
   ['L4.wacc', 'WACC and levered value', G.L4_wacc],
   ['L4.beta', 'Twin-firm beta and project WACC', G.L4_beta],
+  ['L5.ski', 'Book ahead or wait', G5.L5_ski],
+  ['L5.timing', 'Invest now or wait: the timing option', G5.L5_timing],
+  ['L5.abandon', 'Option to abandon', G5.L5_abandon],
+  ['L5.guarantee', 'Price guarantee as a put', G5.L5_guarantee],
 ];
 
 const topicIds = Object.keys(LECTURES);

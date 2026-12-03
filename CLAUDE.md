@@ -15,7 +15,7 @@ New subjects are code modules plus seed content. Follow the exam-practice-builde
    - `explain/`: one explanation per question type (see "Question-type explanations" below), merged in `explain/index.ts`.
    - `index.ts`: the `SubjectModule` (topics, types with weights, `typeKeyOf`, optional `mock` spec with the real paper's structure, `explain`).
 2. Register the module in `subjects/index.ts`.
-3. Add the subject, its trimester, bank and deck to `scripts/build-seed.ts`, run `npm run seed:sql`, and run the regenerated content migration in Supabase.
+3. Add the subject, its trimester, bank and deck to `scripts/build-seed.ts`, run `npm run seed:sql` and write a content migration with only the new subject (see "Conventions": content changes).
 4. Extend `tests/engine.test.ts` so every new generator runs a few hundred times with finite answers, then `npm test` and `npm run build`. `tests/calc.test.ts` and `tests/explain.test.ts` cover new types automatically and fail until the calculation and the explanation exist.
 
 ## Worked calculations per part
@@ -47,7 +47,8 @@ Every question type in `allTypes(mod)` (lecture and problem-set types, concept t
 - Display preferences (text size, accent, decimal separator, decimals) live in `public.user_prefs` and a `learn-prefs` cookie that the root layout reads (`lib/prefs.ts`, `components/Prefs.tsx`). There is no per-subject settings page: question types are chosen on the Practice page (`?pick=1`), new cards per day on the Flashcards page.
 - Writes go through RLS as the signed-in user; `record_attempt` updates attempts and type statistics in one call; `study_activity`, `reset_subject_stats` and `reset_all_stats` back the account page.
 - Database changes only as migrations: every schema change is a new timestamped file in `supabase/migrations/`, written so it can run again (`if not exists`, `drop policy if exists`, `create or replace`). Never change an existing migration. When handing over, name the migration file(s) the user has to run in the Supabase SQL editor; never point to `supabase/setup.sql`.
-- Do not edit `supabase/setup.sql` or the content migration by hand; regenerate them (`setup.sql` stays only for fresh installs and `tests/sql.test.ts`).
+- Content changes (concept items, official cards) also go into a new migration with only the changed content, never a request to re-run the whole content migration: `npm run seed:sql -- --delta <slug>:<topic>[,<topic>] --name <name>` regenerates the full seed and writes `supabase/migrations/<timestamp>_content_<name>.sql` with that topic's concept items and the deck's cards keyed `l<topic>-…`, safe to re-run. Hand over only that file. `tests/sql.test.ts` runs every `_content_` migration twice on top of `setup.sql`.
+- Do not edit `supabase/setup.sql` or the content migrations by hand; regenerate them (`setup.sql` and `20261025000100_content.sql` stay only for fresh installs and `tests/sql.test.ts`).
 - Slides: PDFs live in the private Storage bucket `slides`; only the admin (`public.is_admin()`, email set in `supabase/migrations/20261030000000_slides_cheatsheets.sql`) uploads. Notes (`slide_notes`, read via `slide_notes_view`) are per slide or, with `deck_id` null, per subject. The pdf.js worker is copied to `public/vendor` on install.
 - Slide extras: notes may carry a pin (`x`, `y` as fractions of the slide), stars are private per slide (`slide_stars`); `components/Pdf.tsx` has the shared PDF loader, page canvas and fit box.
 - The note/cheatsheet editor (`components/TexEditor.tsx`) turns `/cmd` or `\cmd` into the symbol from `lib/texinput.ts` and opens MathLive (`components/FormulaField.tsx`) for formulas, which it stores as `$…$` in the text.

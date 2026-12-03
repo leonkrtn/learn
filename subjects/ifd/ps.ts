@@ -6,6 +6,7 @@ import { CANNOT, mcNum, mcText, shortAnswer } from '@/lib/engine/mc';
 import type { Part, Question } from '@/lib/engine/types';
 import { BANK } from './concepts';
 import * as G from './generators';
+import * as G5 from './gen5';
 
 const pp = (x: number, d = 2) => P(x, d);
 const f2 = (x: number) => fmtNum(x, 2);
@@ -343,6 +344,7 @@ export function PS4_msc(): Question {
 }
 
 const PS4_short = () => shortAnswer('PS4.short', '4', BANK['4'].MC);
+const PS5_short = () => shortAnswer('PS5.short', '5', BANK['5'].MC);
 
 // ---------------------------------------------------------------------
 
@@ -387,6 +389,13 @@ export const PROBLEM_SETS: PsSpec[] = [
     T('PS4.betaMc', 'Cost of capital from a twin firm', PS4_betaMc, false),
     T('PS4.terminalMc', 'Salvage and continuation value', PS4_terminalMc, false),
     T('PS4.short', 'Short answers', PS4_short, false),
+  ] },
+  { id: '5', topic: '5', title: 'Real options', types: [
+    T('PS5.ski', 'Book ahead or wait (quiz)', retag('PS5.ski', G5.L5_ski)),
+    T('PS5.timing', 'Market entry now or in a year (quiz)', retag('PS5.timing', G5.L5_timing)),
+    T('PS5.abandon', 'Value of a business you can sell (quiz)', retag('PS5.abandon', G5.L5_abandon)),
+    T('PS5.guarantee', 'Acquisition offer with a price guarantee (quiz)', retag('PS5.guarantee', G5.L5_guarantee)),
+    T('PS5.short', 'Short answers', PS5_short, false),
   ] },
 ];
 
