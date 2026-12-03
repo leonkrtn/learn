@@ -40,6 +40,16 @@ $NWC=$ cash + inventory + A/R − A/P (increase = outflow, recovered at the end)
   B('4', 'APV and WACC', r`$V^L=V^U+PV(DTS)$ + other; DTS$_t=\tau r_DD_{t-1}$, discount at $r_D$ (fixed schedule; perpetual: $\tau D$) or $r_U$ (constant leverage).
 $$WACC=\tfrac{E'}{V}r_{E'}+\tfrac{D'}{V}r_{D'}(1-\tau)$$
 Constant leverage: $r_U-\frac DV\tau r_D$; APV check $V^L=V^U+\frac{\tau r_D\frac DV V^L}{r_U-g}$; borrow $\frac DV V^L$, buy back shares. Same value; APV for fixed schedules, subsidised loans, distress costs.`),
+
+  // Lecture 5
+  B('5', 'Book ahead or wait', r`Book: $\frac{pV}{1+r}-A$ (pay for sure, enjoy with $p$). Wait: $\frac{p(V-L)}{1+r}$ (pay only if you go). Indifferent at $p^*=\frac{A(1+r)}{L}$.
+Heli-ski: $A=3000$, $L=4000$, $V=7000$, $p=0.7$, 5%: book 1,666.67, wait 2,000 ⇒ wait; $p^*=0.7875$.`),
+  B('5', 'Timing option (Black-Scholes)', r`Invest now: $V-I$. Wait one year: call with $K=I$ on $S_x=V-PV(FCF_1)$, $PV(K)=\frac{K}{1+r_f}$.
+$$d_1=\frac{\ln(S_x/PV(K))}{\sigma\sqrt T}+\frac{\sigma\sqrt T}2,\quad C=S_xN(d_1)-PV(K)N(d_2)$$
+Invest now only if $V-I>C$. Zenith: $V=40$, $I=35$, 15%, σ 25%, 4%: $S_x=34$, $C=3.54<5$ ⇒ now; $V=36$: $C=1.90>1$ ⇒ wait. Never reject: $C>0$.`),
+  B('5', 'Option to abandon', r`Each branch: keep (perpetuity $\frac{R-C}{r}$) or sell next year ($\frac{S}{1+r}$); value $=\max\big(S,\ \sum p_s\max(\text{keep}_s,\tfrac S{1+r})\big)$.
+Flowline: 950k, +10%/−3%, costs 900k, $S=750$k, 10%: 1.45 and 0.68 ⇒ 1.07m; +3%/−2% ⇒ sell now, 0.75m.`),
+  B('5', 'Guarantee = put', r`Shares plus a buy-back price $K$ in one year: $n(S+P)$, $P=C-S+PV(K)$. AltAir: 1m shares at \$25, $K=25$, 6.18%, σ 30%: $C=3.68$, $P=2.22$ ⇒ \$27.22m.`),
 ];
 
 /** Hand-written entries per lecture, followed by the lecture's key facts from the concept bank. */

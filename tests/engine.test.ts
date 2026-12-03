@@ -17,6 +17,7 @@ import { BANK as PIF_BANK } from '../subjects/pif/concepts';
 import { binom, bs, impliedVol, Phi } from '../subjects/fd/generators';
 import { renderRich } from '../lib/rich';
 import { clearRating, ratingOf, RATING_NAMES, solveFace } from '../subjects/ifd/generators';
+import { bsPV } from '../subjects/ifd/gen5';
 import fi from '../subjects/fi';
 import pif from '../subjects/pif';
 import { colL, normSInv, taxOf, code } from '../subjects/pif/generators';
@@ -143,6 +144,16 @@ test('IFD reproduces the quiz and lecture numbers', () => {
   assert.ok(Math.abs(solveFace([700, 400, 200], [0.3, 0.6, 0.1], 245) - 250) < 1e-6);
   // Effort with debt: 0.6F + 0.4·75 = 100.
   assert.ok(Math.abs(solveFace([125, 75, 0], [0.6, 0.4, 0], 100) - 116.6667) < 1e-3);
+  // Real options quiz. Heli-skiing: book 1,666.67, wait 2,000, indifferent at 0.7875.
+  const near = (a: number, b: number, tol: number, what: string) => assert.ok(Math.abs(a - b) < tol, `${what}: ${a} vs ${b}`);
+  near(0.7 * 7000 / 1.05 - 3000, 1666.67, 0.01, 'book'); near(0.7 * 3000 / 1.05, 2000, 1e-9, 'wait'); near(3000 * 1.05 / 4000, 0.7875, 1e-12, 'p*');
+  // Zenith: enter now (5 > 3.54); with V = 36 postpone (1 < 1.90).
+  near(bsPV(34, 35 / 1.04, 0.25, 1).c, 3.54, 0.005, 'Zenith 40'); near(bsPV(30.6, 35 / 1.04, 0.25, 1).c, 1.90, 0.005, 'Zenith 36');
+  // Flowline: 1.07 and 0.75 (sell today).
+  const flow = (u: number, d: number) => Math.max(0.75, 0.5 * Math.max((0.95 * (1 + u) - 0.9) / 0.1, 0.75 / 1.1) + 0.5 * Math.max((0.95 * (1 - d) - 0.9) / 0.1, 0.75 / 1.1));
+  near(flow(0.1, 0.03), 1.07, 0.005, 'Flowline'); near(flow(0.03, 0.02), 0.75, 1e-9, 'Flowline 2');
+  // AltAir: 1m shares at 25 plus a put at 25, 6.18%, 30% → 27.22.
+  near(25 + bsPV(25, 25 / 1.0618, 0.3, 1).p, 27.22, 0.005, 'AltAir');
 });
 
 test('FD reproduces the lecture and problem set 1 numbers', () => {

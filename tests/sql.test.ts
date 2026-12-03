@@ -1,7 +1,7 @@
 // Runs supabase/setup.sql against an in-process Postgres with a minimal stand-in for Supabase's auth schema.
 import { PGlite } from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 
 const U1 = '11111111-1111-1111-1111-111111111111';
@@ -43,6 +43,16 @@ test('setup.sql applies twice and seeds content', async () => {
   assert.deepEqual(tri.rows.map(r => r.slug + ':' + r.t), ['fd:2', 'fi:2', 'fv:2', 'fvcs:1', 'ifd:2', 'pif:2']);
   const c = await db.query<{ n: number }>('select count(*)::int as n from public.cards');
   assert.ok(c.rows[0].n >= 50);
+});
+
+test('content delta migrations run on top of setup.sql without duplicating rows', async () => {
+  const db = await boot();
+  const count = async () => (await db.query<{ n: number; c: number }>('select (select count(*) from public.concept_items)::int as n, (select count(*) from public.cards)::int as c')).rows[0];
+  const before = await count();
+  const deltas = readdirSync('supabase/migrations').filter(f => /_content_.+\.sql$/.test(f)).sort();
+  for (const f of deltas) await db.exec(readFileSync('supabase/migrations/' + f, 'utf8'));
+  for (const f of deltas) await db.exec(readFileSync('supabase/migrations/' + f, 'utf8'));
+  assert.deepEqual(await count(), before);
 });
 
 test('record_attempt keeps stats per user; study_activity and resets', async () => {

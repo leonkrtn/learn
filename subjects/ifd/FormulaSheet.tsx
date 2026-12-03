@@ -1,6 +1,6 @@
 import { Frac } from '@/components/Frac';
 
-/** Key formulas of the four lectures. No official exam formula sheet is known yet, so this is a study summary. */
+/** Key formulas of the five lectures. No official exam formula sheet is known yet, so this is a study summary. */
 export default function FormulaSheet() {
   return (
     <div className="fs">
@@ -22,6 +22,11 @@ export default function FormulaSheet() {
       <div className="eq">E[R<sub>i</sub>] = r<sub>f</sub> + β<sub>i</sub>(E[R<sub>M</sub>] − r<sub>f</sub>)<span className="up">,</span>&nbsp; β<sub>U</sub> = <Frac n="E" d="V" />β<sub>E</sub> + <Frac n="D" d="V" />β<sub>D</sub><span className="up">,</span>&nbsp; β<sub>E′</sub> = β<sub>U</sub> + <Frac n="D′" d="E′" />(β<sub>U</sub> − β<sub>D′</sub>)</div>
       <div className="eq">V<sup>L</sup> = V<sup>U</sup> + PV(DTS) + other<span className="up">,</span>&nbsp; PV(DTS) = Σ <Frac n={<>τ r<sub>D</sub> D<sub>t−1</sub></>} d={<>(1 + r<sub>DTS</sub>)<sup>t</sup></>} /><span className="up">,</span>&nbsp; perpetual debt: τD</div>
       <div className="eq">WACC = <Frac n="E′" d="E′ + D′" /> r<sub>E′</sub> + <Frac n="D′" d="E′ + D′" /> r<sub>D′</sub>(1 − τ)<span className="up">,</span>&nbsp; r<sub>E</sub> = r<sub>U</sub> + <Frac n="D" d="E" />(r<sub>U</sub> − r<sub>D</sub>)</div>
+      <h3>Real options</h3>
+      <div className="eq">Book ahead: <Frac n="pV" d="1 + r" /> − A<span className="up">,</span>&nbsp; wait: <Frac n="p(V − L)" d="1 + r" /><span className="up">,</span>&nbsp; p* = <Frac n="A(1 + r)" d="L" /></div>
+      <div className="eq">S<sub>x</sub> = V − PV(FCF lost)<span className="up">,</span>&nbsp; d<sub>1</sub> = <Frac n={<>ln(S<sub>x</sub>/PV(K))</>} d="σ√T" /> + <Frac n="σ√T" d="2" /><span className="up">,</span>&nbsp; d<sub>2</sub> = d<sub>1</sub> − σ√T</div>
+      <div className="eq">C = S<sub>x</sub>N(d<sub>1</sub>) − PV(K)N(d<sub>2</sub>)<span className="up">,</span>&nbsp; P = C − S + PV(K)<span className="up">,</span>&nbsp; invest now if V − I &gt; C</div>
+      <div className="eq">Abandon: value = max(S, Σ p<sub>s</sub> max(<Frac n={<>CF<sub>s</sub></>} d="r" />, <Frac n="S" d="1 + r" />))</div>
     </div>
   );
 }

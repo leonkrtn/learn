@@ -1,6 +1,6 @@
 // Investment and Financing Decisions: concept bank (true and false statements, short answers as multiple choice).
 // Built from the lecture slides and additional material on debt financing, incentives and information and capital
-// budgeting, and from the practice exercises on equity financing.
+// budgeting, from the practice exercises on equity financing, and from the real options quiz.
 import type { ConceptBank } from '@/lib/engine/types';
 
 export const LECTURES: Record<string, string> = {
@@ -8,6 +8,7 @@ export const LECTURES: Record<string, string> = {
   '2': 'Debt Financing',
   '3': 'Financing Choices: Incentives and Information',
   '4': 'Capital Budgeting',
+  '5': 'Real Options',
 };
 
 export const BANK: ConceptBank = {
@@ -129,6 +130,44 @@ export const BANK: ConceptBank = {
       { q: 'Which of the following should be left out when deciding whether to undertake a project?', correct: ['The cost of a feasibility study that has just been completed.', 'The part of headquarters’ electricity costs allocated to the project that would be incurred anyway.', 'The cost of a sports car bought with the project’s profits.'], distractors: ['An increase in the sales of an existing product caused by the project.', 'Additional advertising expenses for the new product.', 'The rental income a currently unused machine could earn if the project did not use it.'] },
       { q: 'An all-equity firm levers up to a constant debt-to-value ratio. How do you get its value with APV?', correct: ['Value the FCF at r_U, add the tax shields τ·r_D·(D/V)·V^L discounted at r_U, and solve V^L = V^U + PV(DTS) for V^L.'], distractors: ['Add τ·D, because the debt is permanent.', 'Discount the tax shields τ·r_D·D at r_D, as for a fixed debt schedule.', 'Discount the FCF at the WACC and add the PV of the tax shields again.'] },
       { q: 'What is free cash flow?', correct: ['EBITDA − τ·EBIT − CapEx − ΔNWC (+ other cash items): the cash the project generates as if all-equity financed.'], distractors: ['Net income plus depreciation.', 'EBITDA minus interest and dividends.', 'Revenue minus all expenses on the income statement.'] },
+    ],
+  },
+  '5': {
+    T: [
+      'A real option is the right, but not the obligation, to make a decision about a real investment after new information arrives.',
+      'An option to wait has value because it lets you invest only in the states in which the project turns out to be worth more than it costs.',
+      'Investing today kills the option to wait, so the NPV of investing today must be compared with the value of the option to invest later.',
+      'The option to delay an investment is like a call option on the project, with the investment cost as the strike price.',
+      'The free cash flows a project would generate while you wait are lost by waiting; they play the role of dividends on the underlying asset.',
+      'Higher volatility of the project’s value makes the option to wait more valuable.',
+      'Larger cash flows lost while waiting make it more attractive to invest now.',
+      'The option to abandon a project is like a put option: it lets you sell or shut down when the project turns out badly.',
+      'A guarantee to sell shares back at a fixed price is a put option, so a deal with such a guarantee is worth the shares plus the put.',
+      'Paying in advance without a refund gives up the option to decide once you know whether you can use what you paid for.',
+      'In a decision tree, the value of a real option is found by working backwards and taking the best decision at each decision node.',
+      'Staging an investment creates options to abandon after each stage and can raise the value of a project with a negative static NPV.',
+      'A positive NPV today does not mean you should invest today: waiting can be worth even more.',
+      'Under the Black-Scholes approach to the timing option, the underlying is the value of the project without the cash flows lost while waiting.',
+    ],
+    F: [
+      'A project with a positive NPV should always be undertaken immediately.',
+      'Higher uncertainty about a project’s value always makes waiting less attractive.',
+      'The option to abandon a project is a call option on the project.',
+      'The value of the option to wait can be negative.',
+      'Large free cash flows in the first year make it more attractive to wait.',
+      'Booking ahead at a lower price is always better than waiting and paying more later.',
+      'A price guarantee from the acquirer adds nothing to the value of an offer as long as its share price today equals the guaranteed price.',
+      'When valuing the timing option with Black-Scholes, the current value of the project is used without subtracting the cash flows lost while waiting.',
+      'A project with a negative static NPV can never become worth undertaking when options to expand or abandon are added.',
+      'If waiting is worth more than investing today, the project should be rejected.',
+    ],
+    MC: [
+      { q: 'Why can it be optimal to wait even though a project has a positive NPV today?', correct: ['Waiting keeps the option to invest only if conditions turn out well; if that option is worth more than the NPV of investing today, waiting is better.'], distractors: ['Because the NPV rule ignores the time value of money.', 'Because the cost of investing always falls over time.', 'Because a positive NPV means the project is overvalued.'] },
+      { q: 'Which factors favour investing now rather than waiting?', correct: ['Large cash flows lost while waiting and low uncertainty about the project’s value.'], distractors: ['High volatility of the project’s value.', 'A long period over which the decision can be delayed.', 'A high cost of investing relative to the project’s value.'] },
+      { q: 'How do you value the option to wait one year with Black-Scholes?', correct: ['As a call with strike equal to the investment cost, on the project’s value minus the PV of the first-year cash flows given up by waiting.'], distractors: ['As a put with strike equal to the project’s value.', 'As a call on the project’s current value including the first-year cash flows.', 'As the NPV of investing today discounted by one year.'] },
+      { q: 'What kind of option is the right to sell a business at a fixed price if it does badly?', correct: ['An abandonment option, which is like a put on the business.'], distractors: ['An option to expand, which is like a call.', 'An option to wait, which is like a call.', 'A forward contract, because the price is fixed.'] },
+      { q: 'You receive shares plus the right to sell them back at a fixed price in one year. What is the offer worth?', correct: ['The value of the shares plus the value of a one-year European put on each share.'], distractors: ['The value of the shares only, because the guarantee is free.', 'The guaranteed price times the number of shares.', 'The value of the shares minus a call on each share.'] },
+      { q: 'When are you indifferent between booking ahead (paying A now, no refund) and waiting (paying L later only if you can go)?', correct: ['When the probability of being able to go is A(1 + r)/L.'], distractors: ['When the probability of being able to go is L/A.', 'When the probability of being able to go is 50%.', 'When the pleasure of the trip equals A + L.'] },
     ],
   },
 };

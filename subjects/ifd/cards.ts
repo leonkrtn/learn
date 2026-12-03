@@ -1,4 +1,4 @@
-// Official IFD flashcards: definitions, formulas and results from the four lectures.
+// Official IFD flashcards: definitions, formulas and results from the five lectures.
 // Seeded into Supabase by `npm run seed:sql`. Fronts and backs may contain simple HTML.
 
 export type SeedCard = { key: string; front: string; back: string };
@@ -46,4 +46,12 @@ export const CARDS: SeedCard[] = [
   { key: 'l4-relever', front: 'Levering up to a target D/V', back: 'Borrow D = D/V × V<sup>L</sup> today (V<sup>L</sup> from the WACC) and repurchase shares; the remaining shares are worth (1 − D/V) × V<sup>L</sup>.' },
   { key: 'l4-apvconst', front: 'APV with a constant leverage ratio', back: 'Shield each year τ·r<sub>D</sub>·(D/V)·V<sup>L</sup>, discounted at r<sub>U</sub>: PV(DTS) = τ r<sub>D</sub> (D/V) V<sup>L</sup> / (r<sub>U</sub> − g). Solve V<sup>L</sup> = V<sup>U</sup> + PV(DTS): the same value as FCF / (WACC − g).' },
   { key: 'l4-apvwacc', front: 'APV or WACC?', back: 'Same value in principle. WACC is quick but assumes a constant leverage ratio; APV is more flexible (fixed debt schedules, subsidised loans, distress costs).' },
+  // Lecture 5
+  { key: 'l5-real', front: 'Real option', back: 'The right, but not the obligation, to take a decision about a real investment (wait, expand, abandon) after new information arrives. It is worth more than zero and is lost once exercised.' },
+  { key: 'l5-wait', front: 'Option to wait: when to invest now', back: 'Invest today only if the NPV today exceeds the value of the option to invest later. A positive NPV alone is not enough.' },
+  { key: 'l5-book', front: 'Book ahead (A now, no refund) or wait (L later, only if you can go)', back: 'Book: pV/(1 + r) − A. Wait: p(V − L)/(1 + r). Indifferent at p* = A(1 + r)/L; book ahead only if p > p*.' },
+  { key: 'l5-bs', front: 'Timing option with Black-Scholes', back: 'A call with K = investment cost and S<sub>x</sub> = V − PV(FCF lost while waiting). d<sub>1</sub> = ln(S<sub>x</sub>/PV(K))/(σ√T) + σ√T/2, d<sub>2</sub> = d<sub>1</sub> − σ√T, C = S<sub>x</sub>N(d<sub>1</sub>) − PV(K)N(d<sub>2</sub>).' },
+  { key: 'l5-drivers', front: 'What favours waiting, what favours investing now?', back: 'Waiting: high volatility, a long window. Investing now: large cash flows lost while waiting (like dividends), low uncertainty.' },
+  { key: 'l5-abandon', front: 'Option to abandon', back: 'A put on the project: keep running if the continuation value exceeds the sale value, otherwise sell. Value = max(sell now, E[max(continue, sell later)]).' },
+  { key: 'l5-guarantee', front: 'Shares with a guaranteed buy-back price', back: 'A put on each share: value = n × (S + P), with P = C − S + PV(K) from Black-Scholes.' },
 ];
