@@ -59,6 +59,10 @@ export default function Sidebar({ email }: { email: string }) {
         {item('/theory', 'Theory', 'theory')}
         {item('/formulas', 'Formula sheet', 'formula')}
         {item('/slides', 'Slides', 'slides')}
+        {mod.extra && <>
+          <div className="group">Extra</div>
+          {item('/extra', mod.extra.label, mod.extra.icon)}
+        </>}
         <div className="group">You</div>
         {item('/cheatsheet', 'My cheatsheet', 'sheet')}
       </nav>
