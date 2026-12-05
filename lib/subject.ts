@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { ConceptBank, GenCtx, Question, Topic, TypeDef } from './engine/types';
 import type { ExplainMap } from './explain';
+import type { ExtraSpec } from './extra';
 
 export type MockPart = { title: string; pts: number; note?: string; qs: Question[] };
 export type MockExam = { parts: MockPart[] };
@@ -59,6 +60,8 @@ export type SubjectModule = {
   /** One explanation with a worked example for every type in `allTypes`, opened from a wrong answer. */
   explain: ExplainMap;
   answerNote: string;
+  /** A self-contained study app of its own, under "Extra" in the sidebar (/s/<slug>/extra). */
+  extra?: ExtraSpec;
 };
 
 export type { ConceptBank };
