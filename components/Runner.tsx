@@ -230,12 +230,16 @@ export default function Runner({ mode }: { mode: RunnerMode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'MATH-FIELD' || t.isContentEditable)) return;
+      // After checking, the answer fields and options keep focus but are locked: Enter there goes on to the next question.
+      const lockedAnswer = !!graded && e.key === 'Enter' && !!t && (
+        (t.tagName === 'INPUT' && (t as HTMLInputElement).readOnly && t.classList.contains('numin'))
+        || (t.tagName === 'BUTTON' && !!t.closest('.qpanel .mc, .qpanel .seg, .qpanel .selin')));
+      if (t && !lockedAnswer && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'MATH-FIELD' || t.isContentEditable)) return;
       // Typing in the cheatsheet drawer or reading an explanation must not answer or advance the question.
       if (t?.closest?.('.drawer') || document.querySelector('dialog[open]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Enter') {
-        if (t && t.tagName === 'BUTTON' && !t.dataset.primary) return;
+        if (t && t.tagName === 'BUTTON' && !t.dataset.primary && !lockedAnswer) return;
         e.preventDefault();
         if (graded) advance(); else check();
         return;
