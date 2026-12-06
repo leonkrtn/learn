@@ -212,7 +212,7 @@ function tableHtml(task) {
   const gl = i => (i === given.length - 1 ? ' class="gl"' : '');
   const unitName = sc.unit === 'week' ? 'Week' : 'Month';
   let h = `<table class="h"><colgroup><col class="cw">${'<col class="cg">'.repeat(given.length)}${'<col class="cf">'.repeat(COLS.length)}</colgroup><thead>`;
-  h += `<tr class="grp"><th></th><th colspan="${given.length}" class="gl">Given</th><th colspan="${COLS.length}" class="gf">Complete the hedge</th></tr>`;
+  h += `<tr class="grp"><th></th><th colspan="${given.length}" class="gl">Given</th><th colspan="${COLS.length}" class="gf"><span class="gfin">Complete the hedge<button type="button" class="ftog" data-act="formulas" aria-pressed="true"><span class="on-t">Hide formulas</span><span class="off-t">Show formulas</span></button></span></th></tr>`;
   h += `<tr class="nm"><th>${unitName}</th>` + given.map((g, i) => `<th${gl(i)}><span class="lt">${L2[g[0]]}</span>${g[1]}</th>`).join('') + COLS.map(c => `<th><span class="lt">${L2[c[0]]}</span>${c[1]}</th>`).join('') + '</tr>';
   h += '<tr class="fm"><th></th>' + given.map((_, i) => `<th${gl(i)}></th>`).join('') + COLS.map(c => `<th>${F[c[0]]}</th>`).join('') + '</tr>';
   h += '</thead><tbody>';
@@ -252,6 +252,11 @@ export function mount(root) {
   let ST = { ema: {} };
   try { ST = JSON.parse(localStorage.getItem(KEY)) || ST; ST.ema = ST.ema || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} };
+  /* The formula row under the column names can be hidden; the choice is kept. */
+  const showFormulas = () => {
+    bench.classList.toggle('nof', !!ST.hideF);
+    bench.querySelectorAll('.ftog').forEach(b => b.setAttribute('aria-pressed', String(!ST.hideF)));
+  };
   const sess = { n: 0, done: 0, ok: 0 };
   let cur = null, lastType = null, cycle = null;
 
@@ -315,7 +320,7 @@ export function mount(root) {
       + `<button type="button" class="linkbtn" data-act="full">${ICON.expand}Full screen</button>`
       + '</div></footer>';
     if (!dlg.open) $('#slot').appendChild(bench);
-    renderMeta(); fit(); progress();
+    showFormulas(); renderMeta(); fit(); progress();
     if (dlg.open || !bench.classList.contains('narrow')) focusFirst();
     if (!dlg.open) try { window.scrollTo(0, 0); } catch (e) {}
   }
@@ -408,6 +413,7 @@ export function mount(root) {
     else if (act === 'close') dlg.close();
     else if (act === 'practice') { if (cycle) setMode(false); }
     else if (act === 'cycle') setMode(!cycle);
+    else if (act === 'formulas') { ST.hideF = !ST.hideF; save(); showFormulas(); }
   });
   root.addEventListener('input', e => {
     const el = e.target; if (!el.classList?.contains('cellin')) return;
