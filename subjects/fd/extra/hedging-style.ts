@@ -39,7 +39,17 @@ table.h col.cf { width: calc(100px * var(--fs)); }
 .h .gl { border-right-color: var(--rule-strong); }
 .h thead th { background: var(--soft); color: var(--ink-2); text-align: center; line-height: 1.3; }
 .h .grp th { padding: 8px 12px; text-align: left; font-size: calc(12.5px * var(--fs)); font-weight: 600; color: var(--muted); }
-.h .grp th.gf { color: var(--ink); }
+.h .grp th.gf { color: var(--ink); padding-top: 4px; padding-bottom: 4px; }
+.h .gfin { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ftog {
+  background: none; border: 0; padding: 4px 6px; margin-right: -4px; border-radius: var(--r-sm);
+  color: var(--muted); font-size: calc(12.5px * var(--fs)); font-weight: 500;
+}
+.ftog:hover { color: var(--accent); background: var(--hover); }
+.ftog .off-t, .bench.nof .ftog .on-t { display: none; }
+.bench.nof .ftog .off-t { display: inline; }
+.bench.nof .h .fm { display: none; }
+.bench.nof .h .nm th { border-bottom-color: var(--rule-strong); }
 .h .nm th { padding: 8px 6px 6px; font-size: calc(12.5px * var(--fs)); font-weight: 600; vertical-align: bottom; }
 .h .lt { display: block; margin-bottom: 3px; color: var(--muted); font-size: calc(11px * var(--fs)); font-weight: 600; letter-spacing: 0.02em; }
 .h .fm th {
