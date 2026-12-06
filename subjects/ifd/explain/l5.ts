@@ -171,6 +171,7 @@ Concept questions on real options: true/false, find the false (or true) statemen
 - The option to wait is a call (strike = investment cost) on the project's value without the cash flows lost while waiting.
 - Higher volatility makes waiting more valuable; larger cash flows lost while waiting favour investing now.
 - The option to abandon, and a guaranteed sale price, are puts.
+- With a perpetual option to invest (McDonald–Siegel), invest only once the project value reaches $\bar S = \frac{\beta}{\beta - 1}K > K$; higher volatility or interest rates raise the threshold, a higher payout yield lowers it.
 - Paying in advance without a refund gives up the option to decide later.
 
 @steps
@@ -192,5 +193,152 @@ False: invest now only if the NPV today exceeds the value of waiting.
 - Treating a positive NPV as enough to invest now.
 - Calling the abandonment option a call.
 - Thinking more uncertainty makes waiting less attractive.
+`,
+  'L5.tablet': ex`
+@task
+A factory can be built today for a fixed cost and then sells one unit a year forever. The price moves once, next year, up or down, and then stays. You are asked for the NPV of investing today, the value of waiting a year and investing only if it pays, what to do, and what the flexibility is worth.
+
+@idea
+Investing today locks in the **expected** price; waiting lets the firm invest **only in the good state**. A perpetuity that starts one year after investing is worth $P/r$ at the investment date.
+
+$$NPV_{now} = \frac{E[P]}{r} - I \qquad V_{wait} = \frac{q \,(P_u/r - I)}{1 + r}$$
+
+(assuming the down price does not justify investing: $P_d/r < I$). The flexibility is worth the best choice minus the value of a now-or-never decision, $\max(NPV_{now}, 0)$.
+
+@steps
+1. $E[P] = qP_u + (1-q)P_d$; $NPV_{now} = E[P]/r - I$.
+2. In one year: invest if $P/r > I$, i.e. only in the up state.
+3. $V_{wait} = q(P_u/r - I)/(1 + r)$.
+4. Take the larger; flexibility $= \max(NPV_{now}, V_{wait}) - \max(NPV_{now}, 0)$.
+
+@example
+Cost 1,600 €; current price 200 €, next year 300 € or 100 € with equal probability; discount rate 10%.
+
+@solution
+1. $E[P] = 200$; $NPV_{now} = 200/0.1 - 1{,}600 = 2{,}000 - 1{,}600 = 400$ €.
+2. Up: $300/0.1 = 3{,}000 > 1{,}600$, invest; down: $100/0.1 = 1{,}000 < 1{,}600$, do not.
+3. $V_{wait} = 0.5 \times (3{,}000 - 1{,}600)/1.1 = 700/1.1 = 636.36$ €.
+4. Wait; flexibility $= 636.36 - 400 = 236.36$ €.
+
+@answer
+Wait one year: the opportunity is worth 636.36 € against an NPV today of 400 €.
+
+@pitfalls
+- Investing because the NPV today is positive.
+- Counting the down state when waiting: the firm will not invest there.
+- Forgetting to discount the value of waiting by one year.
+- Starting the perpetuity at the investment date: the first unit is sold a year later.
+`,
+
+  'L5.perpetual': ex`
+@task
+A firm holds a perpetual right to invest $K$ in a project worth $S$, with volatility $\sigma$, a payout yield $\delta$ (the cash flow lost while waiting) and a risk-free rate $r$. You are asked for $\beta$, the investment threshold, the value of the right and whether to invest now.
+
+@idea
+The right to invest is a **perpetual American call** (McDonald and Siegel). It is exercised when the project value reaches a threshold $\bar S$:
+
+$$\tfrac{1}{2}\sigma^2\beta(\beta - 1) + (r - \delta)\beta - r = 0, \quad \beta > 1$$
+
+$$\bar S = \frac{\beta}{\beta - 1}K \qquad C = (\bar S - K)\left(\frac{S}{\bar S}\right)^{\beta} \text{ for } S < \bar S$$
+
+Since $\frac{\beta}{\beta-1} > 1$, the threshold lies **above** the cost: the firm waits even when the NPV is positive. $(S/\bar S)^\beta$ acts as a discount factor for investing at the threshold. Above the threshold, invest now: $C = S - K$.
+
+@steps
+1. Write the quadratic as $a\beta^2 + b\beta - r = 0$ with $a = \sigma^2/2$, $b = r - \delta - \sigma^2/2$.
+2. $\beta = \frac{-b + \sqrt{b^2 + 4ar}}{2a}$.
+3. $\bar S = \frac{\beta}{\beta - 1}K$.
+4. If $S < \bar S$: wait, $C = (\bar S - K)(S/\bar S)^\beta$; otherwise invest, $C = S - K$.
+
+@example
+$K = 100$, $S = 120$ (million €), $\sigma = 20\%$, $r = 5\%$, $\delta = 4\%$.
+
+@solution
+1. $a = 0.02$, $b = 0.05 - 0.04 - 0.02 = -0.01$.
+2. $\beta = \frac{0.01 + \sqrt{0.0001 + 0.004}}{0.04} = \frac{0.01 + 0.06403}{0.04} = 1.8508$.
+3. $\bar S = \frac{1.8508}{0.8508} \times 100 = 2.1754 \times 100 = 217.54$.
+4. $120 < 217.54$: wait. $C = (217.54 - 100) \times (120/217.54)^{1.8508} = 117.54 \times 0.33254 = 39.09$ million €, more than the NPV of 20 today.
+
+@answer
+Wait; the right is worth 39.09 million €; invest once the project is worth 217.54 million €.
+
+@pitfalls
+- Investing as soon as $S > K$.
+- Taking the negative root of the quadratic.
+- Using $\frac{\beta - 1}{\beta}$ instead of $\frac{\beta}{\beta - 1}$.
+- Getting the comparative statics backwards: higher $\sigma$ or $r$ raise $\bar S$, a higher $\delta$ lowers it.
+`,
+
+  'L5.abandonPut': ex`
+@task
+A firm can start a project and has the right to abandon it at a fixed date for a liquidation value. You know the project value, its volatility and a continuously compounded risk-free rate. You are asked for $d_1$, the value of the option to abandon, the NPV with and without it, and whether to start.
+
+@idea
+Abandoning means giving up the project, worth $V$, for the liquidation value $L$: a **European put** on the project with strike $L$.
+
+$$d_1 = \frac{\ln(V/L) + (r + \sigma^2/2)T}{\sigma\sqrt T}, \quad d_2 = d_1 - \sigma\sqrt T, \quad P = L e^{-rT} N(-d_2) - V N(-d_1)$$
+
+The option adds to the static NPV: $NPV = V - I + P$. It has value even when $V = L$.
+
+@steps
+1. $T$ in years (months/12); $\sigma\sqrt T$.
+2. $d_1$, $d_2$, $N(-d_1)$, $N(-d_2)$.
+3. $P = L e^{-rT}N(-d_2) - V N(-d_1)$.
+4. NPV without the option $= V - I$; with it $= V - I + P$.
+
+@example
+$V = L = 60$ (million €), abandonment possible in 8 months, $\sigma = 35.23\%$, $r = 1.5\%$; starting the project costs 64.
+
+@solution
+1. $T = 0.6667$, $\sigma\sqrt T = 0.3523 \times 0.8165 = 0.28765$.
+2. $d_1 = \frac{0 + (0.015 + 0.06206) \times 0.6667}{0.28765} = 0.1786$, $d_2 = -0.1091$; $N(-d_1) = 0.4291$, $N(-d_2) = 0.5434$.
+3. $P = 60 e^{-0.01} \times 0.5434 - 60 \times 0.4291 = 32.28 - 25.75 = 6.53$.
+4. Without the option $60 - 64 = -4$; with it $-4 + 6.53 = 2.53 > 0$: start the project.
+
+@answer
+The option to abandon is worth 6.53 million €; it turns the NPV from −4 to +2.53.
+
+@pitfalls
+- Valuing a call instead of a put.
+- Using N(d₁) and N(d₂) in the put formula instead of N(−d₁) and N(−d₂).
+- Entering T in months.
+- Concluding that the option is worthless because $V = L$.
+`,
+
+  'L5.dealer': ex`
+@task
+You may open a business either now or in exactly one year at the same cost. The free cash flows grow forever, the cost of capital and the risk-free rate are continuously compounded, and you know the volatility. You are asked for the value and NPV of opening today, the underlying for the option to wait, the value of that option and what to do.
+
+@idea
+- Opened today, the business is a growing perpetuity, $V = FCF_1/(r - g)$, and $NPV = V - K$.
+- Waiting gives up the first year's free cash flow, which works like a dividend. The underlying of the call is $S_x = V - FCF_1 e^{-r}$.
+- The option to open in one year is a European call with strike $K$, valued with Black-Scholes at the continuously compounded risk-free rate:
+
+$$C = S_x N(d_1) - K e^{-r_f T} N(d_2), \quad d_1 = \frac{\ln(S_x/K) + (r_f + \sigma^2/2)T}{\sigma\sqrt T}$$
+
+Open now only if $V - K > C$.
+
+@steps
+1. $V = FCF_1/(r - g)$; $NPV = V - K$.
+2. $S_x = V - FCF_1 e^{-r}$ (discounted at the cost of capital).
+3. $d_1$, $d_2$, $N(d_1)$, $N(d_2)$, $K e^{-r_f}$.
+4. $C$; compare with the NPV.
+
+@example
+Opening costs 5,000,000 €; first-year FCF 600,000 € growing at 2%; volatility 40%; cost of capital 12% and risk-free rate 5%, both continuously compounded.
+
+@solution
+1. $V = 600{,}000/(0.12 - 0.02) = 6{,}000{,}000$ €; NPV $= 1{,}000{,}000$ €.
+2. $S_x = 6{,}000{,}000 - 600{,}000 e^{-0.12} = 6{,}000{,}000 - 532{,}152 = 5{,}467{,}848$ €.
+3. $d_1 = \frac{\ln(5{,}467{,}848/5{,}000{,}000) + 0.13}{0.4} = 0.5486$, $d_2 = 0.1486$; $N(d_1) = 0.7084$, $N(d_2) = 0.5591$; $K e^{-0.05} = 4{,}756{,}147$ €.
+4. $C = 5{,}467{,}848 \times 0.7084 - 4{,}756{,}147 \times 0.5591 = 1{,}214{,}208$ € $> 1{,}000{,}000$ €: wait. With a volatility of 25%, $C = 940{,}937$ € and opening today is better.
+
+@answer
+Wait one year: the option is worth 1,214,208 € against an NPV today of 1,000,000 €.
+
+@pitfalls
+- Using $V$ instead of $S_x$ as the underlying.
+- Discounting the lost cash flow at the risk-free rate; it carries the project's risk.
+- Using annual compounding when the rates are continuous.
+- Opening now just because the NPV is positive.
 `,
 };

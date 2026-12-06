@@ -2,8 +2,8 @@
 // in a year, valued with Black-Scholes), the option to abandon, and a price guarantee as a put. Rates compound annually
 // (per period), so the strike is discounted with (1 + r)^T as in the course.
 import { C, N, P, Q, calc, chance, chooseParts, co, fmtNum, p_, pick, poss, roundTo, rstep, tn, tp, tq, withCalc } from '@/lib/engine/gen-helpers';
-import type { Question } from '@/lib/engine/types';
-import { Phi } from '@/subjects/fd/generators';
+import type { Part, Question } from '@/lib/engine/types';
+import { Phi, bs } from '@/subjects/fd/generators';
 import { cur, inMillions } from './generators';
 
 const pp = (x: number, d = 2) => P(x, d);
@@ -205,4 +205,153 @@ export function L5_guarantee(): Question {
   k.r(`**Value of the offer:** shares plus puts, $n \\times (S + P) = ${tn(d.n, 1)} \\times (${tn(d.S, 2)} + ${tn(d.b.p, 4)}) = ${tn(d.n, 1)} \\times ${tn(d.S + d.b.p, 4)} = ${tn(d.value, 4)}$ (${c.um}).`, 'value', d.value);
   const sol = p_(`PV(K) = ${f2(d.K)}/${fmtNum(1 + d.r, 4)} = ${fmtNum(d.PVK, 4)}; d<sub>1</sub> = ${fmtNum(d.b.d1, 4)}, d<sub>2</sub> = ${fmtNum(d.b.d2, 4)}; call ${fmtNum(d.b.c, 4)}, put = C − S + PV(K) = ${fmtNum(d.b.p, 4)}. Offer = ${fmtNum(d.n, 1)}m × (${f2(d.S)} + ${fmtNum(d.b.p, 4)}) = ${c.mil(d.value)}.`);
   return { ...withCalc(Q('L5.guarantee', 5, html, parts), k.steps), solution: sol };
+}
+
+// =====================================================================
+// Lecture examples: invest now or wait (two price states), a perpetual option to invest, abandonment as a
+// Black-Scholes put, and the dealership valued with continuous rates
+// =====================================================================
+
+/** Continuous-time Black-Scholes steps (r and the volatility per year, T in years). */
+function bsContSteps(k: Calc, S: number, K: number, r: number, sig: number, T: number, o: { sName?: string; callKey?: string; putKey?: string; d1Key?: string } = {}) {
+  const b = bs(S, K, T, r, sig), sq = sig * Math.sqrt(T), sN = o.sName ?? 'S', ln = Math.log(S / K);
+  k.s(`**Volatility over the life:** $\\sigma\\sqrt{T} = ${tn(sig, 4)} \\times \\sqrt{${tn(T, 4)}} = ${tn(sq, 6)}$.`);
+  const d1Md = `**d1:** $d_1 = \\frac{\\ln(${sN}/K) + (r + \\sigma^2/2)T}{\\sigma\\sqrt{T}} = \\frac{\\ln(${tn(S, 4)}/${tn(K, 4)}) + (${tn(r, 4)} + ${tn(sig * sig / 2, 6)}) \\times ${tn(T, 4)}}{${tn(sq, 6)}} = \\frac{${tq(ln, 6)} + ${tn((r + sig * sig / 2) * T, 6)}}{${tn(sq, 6)}} = ${tn(b.d1, 4)}$.`;
+  if (o.d1Key) k.r(d1Md, o.d1Key, b.d1); else k.s(d1Md);
+  k.s(`**d2:** $d_2 = d_1 - \\sigma\\sqrt{T} = ${tn(b.d1, 4)} - ${tn(sq, 6)} = ${tn(b.d2, 4)}$; discount factor $e^{-rT} = e^{-${tn(r * T, 6)}} = ${tn(Math.exp(-r * T), 6)}$, so $K e^{-rT} = ${tn(b.PVX, 4)}$.`);
+  if (o.callKey) k.r(`**Call value:** $C = ${sN} \\, N(d_1) - K e^{-rT} N(d_2) = ${tn(S, 4)} \\times ${tn(b.Nd1, 6)} - ${tn(b.PVX, 4)} \\times ${tn(b.Nd2, 6)} = ${tn(S * b.Nd1, 4)} - ${tn(b.PVX * b.Nd2, 4)} = ${tn(b.c, 4)}$.`, o.callKey, b.c);
+  if (o.putKey) k.r(`**Put value:** $P = K e^{-rT} N(-d_2) - ${sN} \\, N(-d_1) = ${tn(b.PVX, 4)} \\times ${tn(Phi(-b.d2), 6)} - ${tn(S, 4)} \\times ${tn(Phi(-b.d1), 6)} = ${tn(b.PVX * Phi(-b.d2), 4)} - ${tn(S * Phi(-b.d1), 4)} = ${tn(b.p, 4)}$.`, o.putKey, b.p);
+  return b;
+}
+
+const PRODUCTS = [['tablet', 'tablets'], ['e-scooter', 'e-scooters'], ['solar panel', 'solar panels'], ['coffee machine', 'coffee machines'], ['drone', 'drones']];
+
+export function tabletDraw() {
+  for (;;) {
+    const c = cur(), [one, many] = pick(PRODUCTS), r = pick([0.08, 0.1, 0.1, 0.12]), P0 = rstep(100, 400, 10), u = pick([0.3, 0.4, 0.5, 0.6]), q = chance(0.6) ? 0.5 : rstep(0.3, 0.7, 0.1);
+    const Pu = P0 * (1 + u), Pd = P0 * (1 - u), I = roundTo(P0 / r * rstep(0.7, 1.3, 0.05), 100), EP = q * Pu + (1 - q) * Pd;
+    if (Pd / r >= I || Pu / r <= I) continue;
+    const now = EP / r - I, wait = q * (Pu / r - I) / (1 + r), flex = Math.max(now, wait) - Math.max(now, 0);
+    if (Math.abs(now - wait) < 0.05 * Math.abs(wait)) continue;
+    return { c, one, many, r, P0, u, q, Pu, Pd, I, EP, now, wait, flex, waitBetter: wait > now };
+  }
+}
+
+/** Invest now in a perpetual stream at an uncertain price, or wait a year and invest only if the price rises. */
+export function L5_tablet(): Question {
+  const d = tabletDraw(), { c } = d;
+  const prob = d.q === 0.5 ? 'with equal probabilities' : `with probabilities ${P(d.q, 0)} and ${P(1 - d.q, 0)}`;
+  const html = p_(`A firm considers building a ${d.one} factory. The factory can be built instantly for ${c.one(d.I, 0)} and will produce one ${d.one} per year forever, with zero operating costs; the first one is sold one year after the investment, and the investment cannot be reversed.`) +
+    p_(`The current price of a ${d.one} is ${c.one(d.P0, 0)}. Next year it will either rise to ${c.one(d.Pu, 0)} or fall to ${c.one(d.Pd, 0)}, ${prob}, and then stay there forever. The discount rate is ${pp(d.r, 0)}. The firm can invest today or wait one year and decide then.`);
+  const parts: Part[] = [
+    N('What is the NPV of investing today?', d.now, c.u, { key: 'now' }),
+    N('What is the opportunity worth today if the firm waits one year and invests only when it pays?', d.wait, c.u, { key: 'wait' }),
+    C('What should the firm do?', ['Invest today', 'Wait one year'], d.waitBetter ? 1 : 0, 'dec'),
+    N('How much does the flexibility to wait add to the value of the opportunity (compared with a now-or-never decision)?', d.flex, c.u, { key: 'flex' }),
+  ];
+  const k = calc(), vU = d.Pu / d.r, vD = d.Pd / d.r;
+  k.r(`**Invest today:** the expected price from year 1 on is $${tn(d.q, 2)} \\times ${tn(d.Pu, 0)} + ${tn(1 - d.q, 2)} \\times ${tn(d.Pd, 0)} = ${tn(d.EP, 2)}$, a perpetuity: $NPV = \\frac{${tn(d.EP, 2)}}{${tn(d.r, 2)}} - ${tn(d.I, 0)} = ${tn(d.EP / d.r, 2)} - ${tn(d.I, 0)} = ${tn(d.now, 2)}$.`, 'now', d.now);
+  k.s(`**Decision in one year:** if the price rises, the factory is worth $\\frac{${tn(d.Pu, 0)}}{${tn(d.r, 2)}} = ${tn(vU, 2)}$ then, more than ${tn(d.I, 0)}: invest. If it falls, it is worth $\\frac{${tn(d.Pd, 0)}}{${tn(d.r, 2)}} = ${tn(vD, 2)}$, less than the cost: do not invest.`);
+  k.r(`**Value of waiting:** $\\frac{${tn(d.q, 2)} \\times (${tn(vU, 2)} - ${tn(d.I, 0)})}{${tn(1 + d.r, 2)}} = \\frac{${tn(d.q * (vU - d.I), 2)}}{${tn(1 + d.r, 2)}} = ${tn(d.wait, 2)}$.`, 'wait', d.wait);
+  k.r(`**Decision:** ${d.waitBetter ? `waiting, ${tn(d.wait, 2)}, beats investing today, ${tn(d.now, 2)}: wait.` : `investing today, ${tn(d.now, 2)}, beats waiting, ${tn(d.wait, 2)}: invest now.`}`, 'dec');
+  k.r(`**Value of flexibility:** the best choice is worth $${tn(Math.max(d.now, d.wait), 2)}$; a now-or-never decision is worth $\\max(${tq(d.now, 2)}, 0) = ${tn(Math.max(d.now, 0), 2)}$. Difference: $${tn(d.flex, 2)}$.`, 'flex', d.flex);
+  const sol = p_(`Now: ${f2(d.EP)}/${f2(d.r)} − ${f2(d.I)} = ${c.one(d.now)}. Wait: invest only after a rise, ${f2(d.q)} × (${f2(vU)} − ${f2(d.I)}) / ${f2(1 + d.r)} = ${c.one(d.wait)}. ${d.waitBetter ? 'Wait' : 'Invest now'}; flexibility adds ${c.one(d.flex)}.`);
+  return { ...withCalc(Q('L5.tablet', 5, html, parts), k.steps), solution: sol };
+}
+
+export function perpDraw() {
+  for (;;) {
+    const c = cur(), r = rstep(0.03, 0.08, 0.005), delta = rstep(0.02, 0.08, 0.005), sig = rstep(0.15, 0.45, 0.05), K = rstep(50, 500, 10);
+    const S = roundTo(K * rstep(0.8, 2, 0.05), 1), a = sig * sig / 2, b = r - delta - a, beta = (-b + Math.sqrt(b * b + 4 * a * r)) / (2 * a);
+    if (beta < 1.1) continue;
+    const Sstar = beta / (beta - 1) * K, now = S >= Sstar;
+    if (Math.abs(S - Sstar) < 0.05 * Sstar) continue;
+    const C = now ? S - K : (Sstar - K) * (S / Sstar) ** beta;
+    return { c, r, delta, sig, K, S, a, b, beta, Sstar, now, C, name: co(['Energy', 'Mining', 'Resources', 'Developments']) };
+  }
+}
+
+/** Perpetual option to invest (McDonald and Siegel): the root β, the investment threshold and the value of the option. */
+export function L5_perpetual(): Question {
+  const d = perpDraw(), { c } = d;
+  const html = p_(`${d.name} holds a perpetual right to invest ${c.mil(d.K, 0)} in a project that is worth ${c.mil(d.S, 0)} today. The project value has a volatility of ${pp(d.sig, 0)} per year, the risk-free rate is ${pp(d.r, 1)}, and the project’s payout (dividend) yield, the cash flow lost while waiting, is ${pp(d.delta, 1)}. Treat the right as a perpetual American call (McDonald and Siegel): C = (S̄ − K)(S/S̄)<sup>β</sup> while S &lt; S̄, where β &gt; 1 solves ½σ²β(β − 1) + (r − δ)β − r = 0 and S̄ is the investment threshold. ${inMillions(c)}`);
+  const parts: Part[] = [
+    N('What is β?', d.beta, 'n', { key: 'beta' }),
+    N('Above which project value should the firm invest (the threshold)?', d.Sstar, c.m, { key: 'Sstar' }),
+    N('What is the right to invest worth today?', d.C, c.m, { key: 'C' }),
+    C('What should the firm do today?', ['Invest now', 'Wait'], d.now ? 0 : 1, 'dec'),
+  ];
+  const k = calc(), disc = d.b * d.b + 4 * d.a * d.r;
+  k.s(`**Quadratic:** $\\tfrac{1}{2}\\sigma^2 \\beta^2 + (r - \\delta - \\tfrac{1}{2}\\sigma^2)\\beta - r = 0$ with $\\tfrac{1}{2}\\sigma^2 = \\tfrac{1}{2} \\times ${tn(d.sig, 2)}^2 = ${tn(d.a, 6)}$ and $r - \\delta - \\tfrac{1}{2}\\sigma^2 = ${tn(d.r, 4)} - ${tn(d.delta, 4)} - ${tn(d.a, 6)} = ${tq(d.b, 6)}$.`);
+  k.r(`**Positive root:** $\\beta = \\frac{-(${tq(d.b, 6)}) + \\sqrt{${tq(d.b, 6)}^2 + 4 \\times ${tn(d.a, 6)} \\times ${tn(d.r, 4)}}}{2 \\times ${tn(d.a, 6)}} = \\frac{${tn(-d.b, 6)} + \\sqrt{${tn(disc, 8)}}}{${tn(2 * d.a, 6)}} = \\frac{${tn(-d.b, 6)} + ${tn(Math.sqrt(disc), 6)}}{${tn(2 * d.a, 6)}} = ${tn(d.beta, 4)}$.`, 'beta', d.beta);
+  k.r(`**Threshold:** $\\bar{S} = \\frac{\\beta}{\\beta - 1} K = \\frac{${tn(d.beta, 4)}}{${tn(d.beta - 1, 4)}} \\times ${tn(d.K, 0)} = ${tn(d.beta / (d.beta - 1), 4)} \\times ${tn(d.K, 0)} = ${tn(d.Sstar, 4)}$ (${c.um}), above the break-even ${tn(d.K, 0)} of the NPV rule.`, 'Sstar', d.Sstar);
+  k.r(d.now
+    ? `**Value:** $S = ${tn(d.S, 0)}$ is above the threshold, so investing now is optimal and the right is worth $S - K = ${tn(d.S, 0)} - ${tn(d.K, 0)} = ${tn(d.C, 4)}$ (${c.um}).`
+    : `**Value:** $S = ${tn(d.S, 0)}$ is below the threshold. $C = (\\bar{S} - K)\\left(\\frac{S}{\\bar{S}}\\right)^{\\beta} = (${tn(d.Sstar, 4)} - ${tn(d.K, 0)}) \\times \\left(\\frac{${tn(d.S, 0)}}{${tn(d.Sstar, 4)}}\\right)^{${tn(d.beta, 4)}} = ${tn(d.Sstar - d.K, 4)} \\times ${tn((d.S / d.Sstar) ** d.beta, 6)} = ${tn(d.C, 4)}$ (${c.um}), compared with an NPV today of $${tq(d.S - d.K, 0)}$.`, 'C', d.C);
+  k.r(`**Decision:** ${d.now ? 'the project value exceeds the threshold: invest now.' : 'the project value is below the threshold: wait, even if the NPV today is positive.'}`, 'dec');
+  const sol = p_(`β = ${fmtNum(d.beta, 4)}; threshold β/(β − 1) × K = ${c.mil(d.Sstar)}. ${d.now ? `S is above it: invest now, value S − K = ${c.mil(d.C)}.` : `S is below it: wait; value (S̄ − K)(S/S̄)<sup>β</sup> = ${c.mil(d.C)}.`}`);
+  return { ...withCalc(Q('L5.perpetual', 5, html, parts), k.steps), solution: sol };
+}
+
+export function abandonPutDraw() {
+  for (;;) {
+    const c = cur(), V = rstep(20, 200, 5), L = roundTo(V * rstep(0.8, 1.15, 0.05), 1), r = rstep(0.01, 0.05, 0.005), mo = pick([6, 8, 9, 12, 18, 24]), sig = rstep(0.2, 0.5, 0.01);
+    const I = roundTo(V * rstep(0.98, 1.12, 0.01), 0.5), T = mo / 12, b = bs(V, L, T, r, sig);
+    if (Math.abs(V - I + b.p) < 0.02 * V) continue;
+    return { c, V, L, r, mo, T, sig, I, b, npv: V - I, npvOpt: V - I + b.p, name: co(['Foods', 'Retail', 'Stores', 'Group']) };
+  }
+}
+
+/** Option to abandon a project for its liquidation value, valued as a Black-Scholes put. */
+export function L5_abandonPut(): Question {
+  const d = abandonPutDraw(), { c } = d;
+  const html = p_(`${d.name} can start a project that costs ${c.mil(d.I, 1)} and is worth ${c.mil(d.V, 0)} today. A clause lets the firm abandon the project in ${d.mo} months and receive its liquidation value of ${c.mil(d.L, 0)}. The volatility of the project’s value is ${pp(d.sig, 0)} per year and the risk-free rate is ${pp(d.r, 1)} per year, continuously compounded. ${inMillions(c)}`);
+  const parts: Part[] = [
+    N('What is d₁?', d.b.d1, 'n', { abs: 0.01, key: 'd1' }),
+    N('What is the option to abandon worth?', d.b.p, c.m, { key: 'put' }),
+    N('What is the NPV of the project without the option to abandon?', d.npv, c.m, { abs: 0.05, key: 'npv' }),
+    N('What is the NPV of the project including the option?', d.npvOpt, c.m, { key: 'npvOpt' }),
+    C('Should the firm start the project?', ['Yes', 'No'], d.npvOpt > 0 ? 0 : 1, 'dec'),
+  ];
+  const k = calc();
+  k.s(`**The option to abandon is a put:** the firm can give up the project, worth $V = ${tn(d.V, 0)}$, for $L = ${tn(d.L, 0)}$ in $T = \\frac{${d.mo}}{12} = ${tn(d.T, 4)}$ years: $P = L e^{-rT} N(-d_2) - V N(-d_1)$.`);
+  bsContSteps(k, d.V, d.L, d.r, d.sig, d.T, { sName: 'V', putKey: 'put', d1Key: 'd1' });
+  k.r(`**NPV without the option:** $V - I = ${tn(d.V, 0)} - ${tn(d.I, 1)} = ${tq(d.npv, 2)}$ (${c.um}).`, 'npv', d.npv);
+  k.r(`**NPV with the option:** $${tq(d.npv, 2)} + ${tn(d.b.p, 4)} = ${tn(d.npvOpt, 4)}$ (${c.um}).`, 'npvOpt', d.npvOpt);
+  k.r(`**Decision:** ${d.npvOpt > 0 ? 'positive with the option: start the project.' : 'negative even with the option: do not start it.'}`, 'dec');
+  const sol = p_(`Put with V = ${f2(d.V)}, L = ${f2(d.L)}, T = ${fmtNum(d.T, 4)}: d<sub>1</sub> = ${fmtNum(d.b.d1, 4)}, d<sub>2</sub> = ${fmtNum(d.b.d2, 4)}, P = ${c.mil(d.b.p)}. NPV ${c.mil(d.npv)} without, ${c.mil(d.npvOpt)} with the option.`);
+  return { ...withCalc(Q('L5.abandonPut', 5, html, parts), k.steps), solution: sol };
+}
+
+export function dealerDraw() {
+  for (;;) {
+    const K = rstep(2000, 8000, 250), g = rstep(0.01, 0.03, 0.005), rk = rstep(0.1, 0.14, 0.01), rf = rstep(0.03, 0.06, 0.005), sig = rstep(0.2, 0.5, 0.05);
+    const V = K * rstep(1.05, 1.3, 0.05), fcf = roundTo(V * (rk - g), 10), V0 = fcf / (rk - g), npv = V0 - K;
+    const Sx = V0 - fcf * Math.exp(-rk), b = bs(Sx, K, 1, rf, sig), wait = b.c > npv;
+    if (npv <= 0 || Math.abs(b.c - npv) < 0.05 * npv) continue;
+    if (wait !== chance(0.5)) continue;
+    return { K, g, rk, rf, sig, fcf, V0, npv, Sx, b, wait, brand: pick(['electric car', 'e-bike', 'furniture', 'outdoor equipment']) };
+  }
+}
+
+/** Open now or in one year: the value of waiting as a call on the project without the first year's FCF (continuous rates). */
+export function L5_dealer(): Question {
+  const d = dealerDraw(), e = (x: number) => '€' + fmtNum(x * 1000, 0);
+  const html = p_(`You have negotiated a deal to open a dealership of a ${d.brand} brand in your hometown. You must open it either immediately or in exactly one year; otherwise the right lapses. Opening costs ${e(d.K)} in either case.`) +
+    p_(`Opened today, the dealership is expected to generate free cash flows of ${e(d.fcf)} in the first year, growing at ${pp(d.g, 1)} a year thereafter, with a volatility of ${pp(d.sig, 0)}. The cost of capital is ${pp(d.rk, 0)} and the risk-free rate ${pp(d.rf, 1)}, both continuously compounded. Value the dealership today with the growing perpetuity FCF₁/(r − g). Express amounts in € thousands (e.g. 600 for €600,000).`);
+  const parts: Part[] = [
+    N('What is the dealership worth if opened today?', d.V0, 'k', { key: 'V0' }),
+    N('What is the NPV of opening today?', d.npv, 'k', { key: 'npv' }),
+    N('What is the value of the underlying for the option to wait (the dealership without the first year’s FCF)?', d.Sx, 'k', { key: 'Sx' }),
+    N('What is the option to open in one year worth?', d.b.c, 'k', { key: 'call' }),
+    C('What should you do?', ['Open today', 'Wait one year'], d.wait ? 1 : 0, 'dec'),
+  ];
+  const k = calc(), PV1 = d.fcf * Math.exp(-d.rk);
+  k.r(`**Value today:** $V = \\frac{FCF_1}{r - g} = \\frac{${tn(d.fcf, 0)}}{${tn(d.rk, 2)} - ${tn(d.g, 3)}} = ${tn(d.V0, 2)}$ (€ thousands).`, 'V0', d.V0);
+  k.r(`**NPV today:** $${tn(d.V0, 2)} - ${tn(d.K, 0)} = ${tn(d.npv, 2)}$.`, 'npv', d.npv);
+  k.r(`**Underlying without the first FCF:** waiting loses the first year’s cash flow, $PV(FCF_1) = ${tn(d.fcf, 0)} \\, e^{-${tn(d.rk, 2)}} = ${tn(PV1, 4)}$, so $S_x = ${tn(d.V0, 2)} - ${tn(PV1, 4)} = ${tn(d.Sx, 4)}$.`, 'Sx', d.Sx);
+  bsContSteps(k, d.Sx, d.K, d.rf, d.sig, 1, { sName: 'S_x', callKey: 'call' });
+  k.r(`**Decision:** ${d.wait ? `the option to wait, ${tn(d.b.c, 2)}, is worth more than opening today, ${tn(d.npv, 2)}: wait one year.` : `opening today, ${tn(d.npv, 2)}, is worth more than the option to wait, ${tn(d.b.c, 2)}: open today.`}`, 'dec');
+  const sol = p_(`V = ${fmtNum(d.fcf, 0)}/(${pp(d.rk, 0)} − ${pp(d.g, 1)}) = ${fmtNum(d.V0, 2)}, NPV = ${fmtNum(d.npv, 2)}. S<sub>x</sub> = V − FCF₁e<sup>−r</sup> = ${fmtNum(d.Sx, 2)}; d<sub>1</sub> = ${fmtNum(d.b.d1, 4)}, d<sub>2</sub> = ${fmtNum(d.b.d2, 4)}, C = ${fmtNum(d.b.c, 2)} (€ thousands). ${d.wait ? 'Wait' : 'Open today'}.`);
+  return { ...withCalc(Q('L5.dealer', 5, html, parts), k.steps), solution: sol };
 }

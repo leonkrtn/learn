@@ -1,4 +1,4 @@
-// Official IFD flashcards: definitions, formulas and results from the five lectures.
+// Official IFD flashcards: definitions, formulas and results from the six lectures.
 // Seeded into Supabase by `npm run seed:sql`. Fronts and backs may contain simple HTML.
 
 export type SeedCard = { key: string; front: string; back: string };
@@ -14,6 +14,9 @@ export const CARDS: SeedCard[] = [
   { key: 'l1-rights-ind', front: 'Does the subscription price of a rights issue matter to shareholders?', back: 'No. Rights go to all shareholders pro rata, so a lower price only shifts value between their old and new shares (provided they exercise or sell the rights).' },
   { key: 'l1-curse', front: 'Winner’s curse in IPOs', back: 'Uninformed bidders are rationed in the good IPOs and get full allocations in the bad ones, so their expected return = Σ p·allocation·return is far below the average first-day return.' },
   { key: 'l1-under', front: 'Why are IPOs underpriced on average?', back: 'Among other reasons, to keep uninformed investors participating despite the winner’s curse: they must break even on the shares they actually receive.' },
+  { key: 'l1-auction', front: 'Uniform-price auction IPO', back: 'Add the bids from the highest price down; the clearing price is the highest price at which demand covers the issue. Everyone pays it; bids above are filled in full, bids at it are rationed. Net proceeds = shares × clearing price × (1 − spread).' },
+  { key: 'l1-mech', front: 'IPO mechanics: price and new shares for a target net amount', back: 'Gross = net/(1 − fee). Value after the IPO n′P′ = pre-IPO value + net; investors pay fair value, (n′ − n)P′ = gross. So P′ = (pre-IPO value − fee × gross)/n and new shares = gross/P′.' },
+  { key: 'l1-rightval', front: 'Value of one right', back: '(P<sub>after</sub> − subscription price) / rights per new share, which equals the drop in the old share’s price. Quantum: 3 for 7 at $6, price $10 → $8.80, a right is worth $1.20.' },
   // Lecture 2
   { key: 'l2-price', front: 'Price of a risky zero-coupon bond with zero beta', back: 'B<sub>0</sub> = E[payoff] / (1 + r<sub>f</sub>), where the payoff is min(F, firm value) in each state.' },
   { key: 'l2-yield', front: 'Yield and default spread of a one-year zero-coupon bond', back: 'y = F/B<sub>0</sub> − 1; default spread = y − r<sub>f</sub>. Match it to the rating with the closest typical spread.' },
@@ -46,6 +49,9 @@ export const CARDS: SeedCard[] = [
   { key: 'l4-relever', front: 'Levering up to a target D/V', back: 'Borrow D = D/V × V<sup>L</sup> today (V<sup>L</sup> from the WACC) and repurchase shares; the remaining shares are worth (1 − D/V) × V<sup>L</sup>.' },
   { key: 'l4-apvconst', front: 'APV with a constant leverage ratio', back: 'Shield each year τ·r<sub>D</sub>·(D/V)·V<sup>L</sup>, discounted at r<sub>U</sub>: PV(DTS) = τ r<sub>D</sub> (D/V) V<sup>L</sup> / (r<sub>U</sub> − g). Solve V<sup>L</sup> = V<sup>U</sup> + PV(DTS): the same value as FCF / (WACC − g).' },
   { key: 'l4-apvwacc', front: 'APV or WACC?', back: 'Same value in principle. WACC is quick but assumes a constant leverage ratio; APV is more flexible (fixed debt schedules, subsidised loans, distress costs).' },
+  { key: 'l4-excess', front: 'Excess cash and free cash flow', back: 'Cash beyond what operations need is not working capital: NWC = (cash − excess cash) + inventory + receivables − payables. Changes in excess cash are financial investments, not part of FCF.' },
+  { key: 'l4-upgrade', front: 'Incremental cash flows of an upgrade', back: 'Today: −investment + working capital released. Each year: after-tax cost savings + τ × depreciation. Last year: + after-tax extra scrap value (book value zero: fully taxed) − the working capital no longer recovered.' },
+  { key: 'l4-coupon', front: 'Risk-free coupon debt above par in WACC and APV', back: 'D = PV of coupons and face value at r<sub>f</sub>. Interest expense = r<sub>f</sub> × D, not the coupon. Level perpetual FCF and constant D/E: WACC = FCF/(D + E), r<sub>U</sub> = E/V r<sub>E</sub> + D/V r<sub>D</sub>, PV(DTS) = τ r<sub>D</sub> D / r<sub>U</sub>.' },
   // Lecture 5
   { key: 'l5-real', front: 'Real option', back: 'The right, but not the obligation, to take a decision about a real investment (wait, expand, abandon) after new information arrives. It is worth more than zero and is lost once exercised.' },
   { key: 'l5-wait', front: 'Option to wait: when to invest now', back: 'Invest today only if the NPV today exceeds the value of the option to invest later. A positive NPV alone is not enough.' },
@@ -54,4 +60,15 @@ export const CARDS: SeedCard[] = [
   { key: 'l5-drivers', front: 'What favours waiting, what favours investing now?', back: 'Waiting: high volatility, a long window. Investing now: large cash flows lost while waiting (like dividends), low uncertainty.' },
   { key: 'l5-abandon', front: 'Option to abandon', back: 'A put on the project: keep running if the continuation value exceeds the sale value, otherwise sell. Value = max(sell now, E[max(continue, sell later)]).' },
   { key: 'l5-guarantee', front: 'Shares with a guaranteed buy-back price', back: 'A put on each share: value = n × (S + P), with P = C − S + PV(K) from Black-Scholes.' },
+  { key: 'l5-tablet', front: 'Invest now or wait a year (two price states, perpetuity)', back: 'Now: E[P]/r − I. Wait: invest only if the price rises, q(P<sub>u</sub>/r − I)/(1 + r). Tablets: 1,600, 200 → 300 or 100, 10%: now 400, wait 636.36 ⇒ wait.' },
+  { key: 'l5-perp', front: 'Perpetual option to invest (McDonald–Siegel)', back: 'β > 1 solves ½σ²β(β − 1) + (r − δ)β − r = 0. Invest at S̄ = β/(β − 1) × K &gt; K; below it C = (S̄ − K)(S/S̄)<sup>β</sup>. Higher σ or r raise S̄, a higher δ lowers it.' },
+  { key: 'l5-abput', front: 'Option to abandon as a Black-Scholes put', back: 'P = L e<sup>−rT</sup> N(−d<sub>2</sub>) − V N(−d<sub>1</sub>), with V the project value and L the liquidation value. V = L = 60, 8 months, 1.5%, σ 35.23% ⇒ 6.53, worth something even when V = L.' },
+  // Lecture 6
+  { key: 'l6-npv', front: 'NPV of a takeover for the bidder', back: 'NPV = ΔV − (X − E<sub>B</sub>): synergies minus the premium paid. Synergies ΔV = V<sub>AB</sub> − V<sub>A</sub> − V<sub>B</sub>.' },
+  { key: 'l6-max', front: 'Maximum price for the target’s equity', back: 'X ≤ V<sub>AB</sub> − V<sub>A</sub> − D<sub>B</sub>; per share divide by the target’s shares. Paid in stock: at most X / P<sub>A</sub> of the bidder’s shares.' },
+  { key: 'l6-swap', front: 'Exchange ratio in a stock swap', back: 'Offer price per target share (premium included) / bidder share price. Bidder’s holders do not lose while the ratio ≤ (P<sub>T</sub> + S/n<sub>T</sub>)/P<sub>A</sub>.' },
+  { key: 'l6-cashstock', front: 'Cash or stock?', back: 'Stock: target holders share synergies and any bidder mispricing, defer taxes; premiums tend to be larger. Cash: immediate tax for target holders. Accounting is the same either way (goodwill for any excess over fair value).' },
+  { key: 'l6-freerider', front: 'Free-rider problem in tender offers', back: 'A small shareholder tenders only at the post-takeover value P(1 + gain), so the bidder captures nothing and bears the cost: bids fail. Tarcom: £20, +35%, cost £5m ⇒ tender price £27.' },
+  { key: 'l6-fix', front: 'Overcoming the free-rider problem', back: 'A large, pivotal shareholder (accepts a lower price), or a toehold: break even when toehold shares × P × gain = cost of the bid.' },
+  { key: 'l6-why', front: 'Good and bad reasons to merge', back: 'Good: synergies (cost savings, scale, growth, market power, tax). Not good: diversification (shareholders can do it), EPS bootstrapping, managers’ empire building.' },
 ];

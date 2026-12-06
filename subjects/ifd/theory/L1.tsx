@@ -17,8 +17,15 @@ export default function L1() {
       </ol>
       <p>Worked example (practice exercise, AquaVibe): 10m shares, 5m new at $20, spread 7%, first-day price $50. Proceeds 5 × 20 × 0.93 = $93m; market value 15 × 50 = $750m. Fair price (750 − 93)/10 = $65.70, 93/65.70 = 1.42m new shares would have sufficed. Cost 657 − 500 = $157m = underpricing 5 × 30 = $150m + spread $7m.</p>
 
+      <h2 id="auction">Auction IPOs</h2>
+      <p>In a uniform-price auction investors submit bids (price and number of shares). Add the bids from the highest price down: the shares are sold at the <b>highest price at which the cumulative demand covers the issue</b>, and everyone pays that price. Bids above it are filled in full, bids exactly at it are rationed. Pendle sells 1,000,000 shares; bids of 300,000 at $15, 400,000 at $14 and 600,000 at $13 clear at $13, so net proceeds are 0.97 × 1,000,000 × 13 = $12.61m and bids at $13 are filled one share for every two bid.</p>
+
+      <h2 id="mechanics">IPO mechanics: price and number of new shares</h2>
+      <p>To raise a net amount after a fee s, the IPO must raise gross = net/(1 − s). The firm is then worth the pre-IPO value plus the net proceeds, n′P′ = V<sub>pre</sub> + net, and investors pay fair value for their shares, (n′ − n)P′ = gross. RealNetworks: 25m shares worth $315.125m, $34.875m net, 7% fee: gross $37.5m, value $350m, P′ = (350 − 37.5)/25 = $12.50 and 37.5/12.5 = 3m new shares.</p>
+
       <h2 id="rights">Rights issues</h2>
-      <p>Each shareholder gets one right per share; k rights buy one new share at the subscription price X. With all rights exercised, the price after the issue is (nP + amount raised)/(n + n/k). A lower X with more rights per share raises the same amount and gives a lower price, but each shareholder holds proportionally more shares, so her wealth is the same: shareholders are indifferent. MacKenzie: 10m shares at $40, five rights for one share at $30: $60m raised, price 460/12 = $38.33. One right for one share at $6: also $60m, price 460/20 = $23.</p>
+      <p>Each shareholder gets one right per share; k rights buy one new share at the subscription price X. With all rights exercised, the price after the issue is (nP + amount raised)/(n + n/k). A lower X with more rights per share raises the same amount and gives a lower price, but each shareholder holds proportionally more shares, so their wealth is the same: shareholders are indifferent. MacKenzie: 10m shares at $40, five rights for one share at $30: $60m raised, price 460/12 = $38.33. One right for one share at $6: also $60m, price 460/20 = $23.</p>
+      <p><b>Value of a right.</b> A new share costs X and is worth P<sub>after</sub>, and it takes k rights to get one, so a right is worth (P<sub>after</sub> − X)/k, exactly the drop in the price of the old share. Quantum Innovations: price $10, 3 new shares for every 7 held at $6. After the issue (7 × 10 + 3 × 6)/10 = $8.80, a gain of $2.80 per new share, so the rights on one share are worth 3/7 × 2.80 = $1.20 and those on ten shares $12. Only by exercising or selling the rights do shareholders keep their wealth.</p>
 
       <Lab title="Subscription price and shareholder wealth" hint="Same amount raised, different subscription prices"
         controls={[
@@ -44,6 +51,8 @@ export default function L1() {
       <h2>Where marks get lost</h2>
       <div className="pitfall"><b>Proceeds use the offer price</b>The firm receives the offer price minus the spread, not the first-day price.</div>
       <div className="pitfall"><b>Cost is borne by the old shareholders</b>Compare what their shares would be worth in a perfect market with what they are worth after the first day.</div>
+      <div className="pitfall"><b>Uniform price</b>In an auction IPO every winning bidder pays the clearing price, not their own bid.</div>
+      <div className="pitfall"><b>Gross versus net</b>Investors pay the gross amount; the firm keeps the net. New shares = gross / offer price.</div>
       <div className="pitfall"><b>Rationing</b>The return of the IPO strategy is per amount bid, with zero on the part not allocated: do not divide by the allocation.</div>
 
       <h2>Check yourself</h2>

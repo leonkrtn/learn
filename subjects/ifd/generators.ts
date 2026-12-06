@@ -78,7 +78,7 @@ export function rightsDraw() {
     const X = roundTo(P0 * rstep(0.5, 0.85, 0.05), k);
     if (X <= 0 || X >= P0) continue;
     const raised = n / k * X, post = (n * P0 + raised) / (n + n / k), X2 = X / k, post2 = (n * P0 + raised) / (2 * n);
-    return { c, name, n, P0, k, X, raised, post, X2, post2 };
+    return { c, name, n, P0, k, X, raised, post, X2, post2, right: (post - X) / k, hold: pick([10, 100, 200, 500]) };
   }
 }
 
@@ -90,6 +90,7 @@ export function L1_rights(): Question {
   const parts: Part[] = [
     N('How much money does the original plan raise?', d.raised, c.m, { key: 'raised' }),
     N('What is the share price after the rights issue?', d.post, c.u, { key: 'post' }),
+    N(`What is one right worth under the original plan? (Someone who does not want to buy new shares could sell the rights on ${d.hold} shares for ${d.hold} times this amount.)`, d.right, c.u, { key: 'right' }),
     N('How much does the alternative plan raise?', d.raised, c.m, { key: 'raised2' }),
     N('What is the share price after the alternative rights issue?', d.post2, c.u, { key: 'post2' }),
     C('Which plan makes the shareholders better off?', ['The original plan', 'The alternative plan', 'Shareholders are indifferent'], 2, 'better'),
@@ -98,6 +99,7 @@ export function L1_rights(): Question {
   k.s(`**New shares (original plan):** ${d.k} rights buy one share, so $\\frac{${d.n}}{${d.k}} = ${tn(newSh, 4)}$ million new shares.`);
   k.r(`**Money raised:** $${tn(newSh, 4)} \\times ${tn(d.X, 0)} = ${tn(d.raised, 4)}$ (${c.um}).`, 'raised', d.raised);
   k.r(`**Share price after the issue:** total value (old equity plus cash raised) over all shares. $\\frac{${d.n} \\times ${tn(d.P0, 0)} + ${tn(d.raised, 4)}}{${d.n} + ${tn(newSh, 4)}} = \\frac{${tn(val + d.raised, 4)}}{${tn(d.n + newSh, 4)}} = ${tn(d.post, 4)}$ (${c.u1} per share).`, 'post', d.post);
+  k.r(`**Value of one right:** a new share costs ${c.u1}${tn(d.X, 0)} but is worth ${c.u1}${tn(d.post, 4)} after the issue, a gain of $${tn(d.post, 4)} - ${tn(d.X, 0)} = ${tn(d.post - d.X, 4)}$ per new share. It takes ${d.k} rights to get one, so one right is worth $\\frac{${tn(d.post - d.X, 4)}}{${d.k}} = ${tn(d.right, 4)}$ (${c.u1}); the rights on ${d.hold} shares sell for $${d.hold} \\times ${tn(d.right, 4)} = ${tn(d.hold * d.right, 4)}$. Check: the old share loses $${tn(d.P0, 0)} - ${tn(d.post, 4)} = ${tn(d.P0 - d.post, 4)}$, exactly the value of its right.`, 'right', d.right);
   k.s(`**Alternative plan:** each right buys one share at ${c.u1}${tn(d.X2, 4)}, so ${d.n} million new shares are issued.`);
   k.r(`**Money raised:** $${d.n} \\times ${tn(d.X2, 4)} = ${tn(d.n * d.X2, 4)}$ (${c.um}), the same as before.`, 'raised2', d.raised);
   k.r(`**Share price after the issue:** $\\frac{${d.n} \\times ${tn(d.P0, 0)} + ${tn(d.raised, 4)}}{${d.n} + ${d.n}} = \\frac{${tn(val + d.raised, 4)}}{${2 * d.n}} = ${tn(d.post2, 4)}$ (${c.u1} per share).`, 'post2', d.post2);
@@ -136,6 +138,73 @@ export function L1_winners(): Question {
     p_(`With rationing, the return per unit bid weights each outcome by the allocation: ${f2(p1)} × ${f2(a1)} × ${pp(r1, 0)} + ${f2(p2)} × ${f2(a2)} × ${pp(r2, 0)} + ${f2(p3)} × 1 × (${pp(r3, 0)}) = ${pp(d.rat, 3)}. Uninformed investors get most of the bad IPOs and little of the good ones: the winner’s curse.`) +
     p_(`Break-even: ${f2(p1 * a1)} × ${pp(r1, 0)} + ${f2(p2 * a2)} × x + ${f2(p3)} × (${pp(r3, 0)}) = 0 gives x = ${pp(d.xmin, 3)}.`);
   return { ...withCalc(Q('L1.winners', 1, html, parts), k.steps), solution: sol };
+}
+
+export function auctionDraw() {
+  for (;;) {
+    const c = cur(), name = co(), bank = co(['Capital', 'Securities', 'Financial Group', 'Partners']);
+    const top = rstep(12, 40, 1), step = pick([1, 1, 0.5]), prices = [0, 1, 2, 3, 4].map(i => top - i * step);
+    const bids = prices.map(() => rstep(100, 800, 50));
+    const j = rint(1, 3), above = bids.slice(0, j).reduce((a, b) => a + b, 0), f = pick([0.25, 0.4, 0.5, 0.6, 0.75]);
+    const Q = above + bids[j] * f;
+    if (Math.abs(Q / 50 - Math.round(Q / 50)) > 1e-9) continue;
+    const s = pick([0.03, 0.03, 0.04, 0.05, 0.07]), pc = prices[j];
+    const gross = Q * pc / 1000, net = gross * (1 - s), held = pick([1000, 2000, 5000, 10000]);
+    return { c, name, bank, prices, bids, j, above, f, Q, s, pc, gross, net, held, got: held * f };
+  }
+}
+
+/** Auction IPO with a uniform price: clearing price, net proceeds and the allocation at the clearing price. */
+export function L1_auction(): Question {
+  const d = auctionDraw(), { c } = d;
+  const e = (x: number) => fmtNum(x * 1000, 0);
+  const html = p_(`${d.name} is selling ${e(d.Q)} shares in an auction IPO with a uniform price: all shares are sold at the highest price at which the bids cover the whole issue. At the end of the bidding period, its investment bank, ${d.bank}, has received the following bids.`) +
+    table(['Price per share', 'Shares bid'], d.prices.map((p, i) => [c.one(p), e(d.bids[i])])) +
+    p_(`The bank charges a spread of ${P(d.s, 0)} on the gross proceeds. ${inMillions(c)}`);
+  const parts: Part[] = [
+    N('At what price are the shares sold?', d.pc, c.u, { key: 'pc' }),
+    N('What are the gross proceeds?', d.gross, c.m, { key: 'gross' }),
+    N(`What are the net proceeds for ${d.name}?`, d.net, c.m, { key: 'net' }),
+    N(`An investor bid for ${fmtNum(d.held, 0)} shares at ${c.one(d.pc)}. How many shares does the investor receive?`, d.got, 'n', { key: 'got' }),
+  ];
+  const k = calc(), cum = d.prices.map((_, i) => d.bids.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  k.s(`**Cumulative demand:** add the bids from the highest price down. ${d.prices.slice(0, d.j + 1).map((p, i) => `At ${c.u1}${tn(p, 2)} or more: $${tn(cum[i] * 1000, 0)}$ shares`).join('; ')}.`);
+  k.r(`**Clearing price:** at ${c.u1}${tn(d.prices[d.j - 1], 2)} only $${tn(d.above * 1000, 0)}$ shares are demanded, fewer than the $${tn(d.Q * 1000, 0)}$ offered; at ${c.u1}${tn(d.pc, 2)} the demand of $${tn(cum[d.j] * 1000, 0)}$ covers the issue. Every share is sold at ${c.u1}${tn(d.pc, 2)}, also to those who bid more.`, 'pc', d.pc);
+  k.r(`**Gross proceeds:** $${tn(d.Q * 1000, 0)} \\times ${tn(d.pc, 2)} = ${tn(d.gross * 1e6, 0)}$, i.e. $${tn(d.gross, 4)}$ (${c.um}).`, 'gross', d.gross);
+  k.r(`**Net proceeds:** after the ${P(d.s, 0)} spread, $${tn(d.gross, 4)} \\times (1 - ${tn(d.s, 2)}) = ${tn(d.net, 4)}$ (${c.um}).`, 'net', d.net);
+  k.s(`**Rationing at the clearing price:** bidders above ${c.u1}${tn(d.pc, 2)} get all they bid for, $${tn(d.above * 1000, 0)}$ shares. The rest, $${tn(d.Q * 1000, 0)} - ${tn(d.above * 1000, 0)} = ${tn((d.Q - d.above) * 1000, 0)}$, is shared among the $${tn(d.bids[d.j] * 1000, 0)}$ shares bid at ${c.u1}${tn(d.pc, 2)}: a fill of $\\frac{${tn((d.Q - d.above) * 1000, 0)}}{${tn(d.bids[d.j] * 1000, 0)}} = ${tn(d.f, 2)}$.`);
+  k.r(`**Shares received:** $${tn(d.held, 0)} \\times ${tn(d.f, 2)} = ${tn(d.got, 0)}$ shares.`, 'got', d.got);
+  const sol = p_(`Demand reaches ${e(d.Q)} shares only at ${c.one(d.pc)}, so all shares sell at that price: gross ${c.mil(d.gross, 4)}, net ${c.mil(d.gross, 4)} × (1 − ${P(d.s, 0)}) = ${c.mil(d.net, 4)}. Bids at the clearing price are filled ${P(d.f, 0)}: ${fmtNum(d.got, 0)} of ${fmtNum(d.held, 0)} shares.`);
+  return { ...withCalc(Q('L1.auction', 1, html, parts), k.steps), solution: sol };
+}
+
+export function mechDraw() {
+  for (;;) {
+    const c = cur(), name = co(['Networks', 'Technologies', 'Systems', 'Software']), n = rint(10, 50), price = rstep(8, 40, 0.5), newSh = rstep(1, 12, 0.5), s = pick([0.07, 0.07, 0.06, 0.05]);
+    const gross = newSh * price, net = gross * (1 - s), V0 = n * price + s * gross;
+    if (newSh > n * 0.6) continue;
+    return { c, name, n, price, newSh, s, gross, net, V0, post: V0 + net };
+  }
+}
+
+/** IPO mechanics: offer price and number of new shares that raise a target amount net of the spread. */
+export function L1_mechanics(): Question {
+  const d = mechDraw(), { c } = d;
+  const html = p_(`${d.name} wants to go public. Its underwriter values the company’s ${d.n} million pre-IPO shares at ${c.mil(d.V0, 4)}. ${d.name} wants to raise an additional ${c.mil(d.net, 4)} through the IPO, net of costs. The underwriting fees are ${P(d.s, 0)} of the gross proceeds, and the new shares are sold at their fair value after the IPO. ${inMillions(c)}`);
+  const parts: Part[] = [
+    N('What gross proceeds must the IPO raise?', d.gross, c.m, { key: 'gross' }),
+    N('What is the value of the company after the IPO?', d.post, c.m, { key: 'post' }),
+    N('What should the offer price per share be?', d.price, c.u, { key: 'price' }),
+    N('How many new shares (in millions) should be issued?', d.newSh, 'msh', { key: 'newSh' }),
+  ];
+  const k = calc();
+  k.r(`**Gross proceeds:** the net amount is what is left after the fee. $\\text{Gross} = \\frac{\\text{Net}}{1 - s} = \\frac{${tn(d.net, 4)}}{1 - ${tn(d.s, 2)}} = ${tn(d.gross, 4)}$ (${c.um}).`, 'gross', d.gross);
+  k.r(`**Value after the IPO:** the company gains the net proceeds, $n' P' = ${tn(d.V0, 4)} + ${tn(d.net, 4)} = ${tn(d.post, 4)}$ (${c.um}).`, 'post', d.post);
+  k.s(`**Investors pay fair value:** $(n' - n) P' = ${tn(d.gross, 4)}$. Subtracting this from $n' P'$ leaves the old shares: $n P' = ${tn(d.post, 4)} - ${tn(d.gross, 4)} = ${tn(d.post - d.gross, 4)}$.`);
+  k.r(`**Offer price:** $P' = \\frac{${tn(d.post - d.gross, 4)}}{${d.n}} = ${tn(d.price, 4)}$ (${c.u1} per share). The fee lowers it below the pre-IPO value per share, $\\frac{${tn(d.V0, 4)}}{${d.n}} = ${tn(d.V0 / d.n, 4)}$.`, 'price', d.price);
+  k.r(`**New shares:** $n' - n = \\frac{${tn(d.gross, 4)}}{${tn(d.price, 4)}} = ${tn(d.newSh, 4)}$ million.`, 'newSh', d.newSh);
+  const sol = p_(`Gross = ${c.mil(d.net, 4)} / (1 − ${P(d.s, 0)}) = ${c.mil(d.gross, 4)}. Value after the IPO ${c.mil(d.V0, 4)} + ${c.mil(d.net, 4)} = ${c.mil(d.post, 4)}; the old shares keep ${c.mil(d.post - d.gross, 4)}, so P′ = ${c.one(d.price)} and ${f2(d.newSh)} million new shares.`);
+  return { ...withCalc(Q('L1.mechanics', 1, html, parts), k.steps), solution: sol };
 }
 
 // =====================================================================
@@ -714,3 +783,117 @@ export function L4_beta(): Question {
   return { ...withCalc(Q('L4.beta', 4, html, parts), k.steps), solution: sol };
 }
 
+
+/** Free cash flow when part of the cash is excess cash, which is not operating working capital. */
+export function L4_fcfCash(): Question {
+  let d: ReturnType<typeof fsDraw>, x25 = 0, x26 = 0;
+  for (;;) {
+    d = fsDraw();
+    x25 = roundTo(d.b25.cash * rstep(0.3, 0.8, 0.05), 100); x26 = roundTo(d.b26.cash * rstep(0.3, 0.8, 0.05), 100);
+    if (x25 > 0 && x26 > 0 && x25 < d.b25.cash - 200 && x26 < d.b26.cash - 200 && x25 !== x26) break;
+  }
+  const n25 = d.nwc25 - x25, n26 = d.nwc26 - x26, dn = n26 - n25, fcf = d.ebitda - d.tax * d.ebit - d.capex - dn;
+  const html = p_(`Consider the financial statements of ${co()}. Its excess cash, beyond what operations need, amounts to ${fmtNum(x25, 0)} € at the end of 2025 and is expected to be ${fmtNum(x26, 0)} € at the end of 2026. In 2026 the company pays ${fmtNum(d.capex, 0)} € for new buildings and computers and ${fmtNum(d.div, 0)} € in dividends. Amounts in €.`) + fsTables(d);
+  const parts: Part[] = [
+    N('What is the net working capital at the end of 2025?', n25, 'eur', { key: 'nwc25' }),
+    N('What is the change in net working capital in 2026?', dn, 'eur', { key: 'dnwc' }),
+    N('What are the unlevered taxes (τ × EBIT)?', d.tax * d.ebit, 'eur', { key: 'utax' }),
+    N('What is the free cash flow for 2026?', fcf, 'eur', { abs: 1, key: 'fcf' }),
+  ];
+  const k = calc(), e = (x: number) => tn(x, 0);
+  k.r(`**NWC 2025:** only the cash operations need counts: operating cash $${e(d.b25.cash)} - ${e(x25)} = ${e(d.b25.cash - x25)}$, so NWC $= ${e(d.b25.cash - x25)} + ${e(d.b25.inv)} + ${e(d.b25.ar)} - ${e(d.b25.ap)} = ${e(n25)}$ (€).`, 'nwc25', n25);
+  k.s(`**NWC 2026:** operating cash $${e(d.b26.cash)} - ${e(x26)} = ${e(d.b26.cash - x26)}$, NWC $= ${e(d.b26.cash - x26)} + ${e(d.b26.inv)} + ${e(d.b26.ar)} - ${e(d.b26.ap)} = ${e(n26)}$ (€).`);
+  k.r(`**Change in NWC:** $${e(n26)} - ${e(n25)} = ${tn(dn, 0)}$ (€). The change in excess cash, $${tn(x26 - x25, 0)}$, is a financial investment and stays out of the FCF.`, 'dnwc', dn);
+  k.s(`**Tax rate:** taxes over taxable income, $\\frac{${e(d.taxes)}}{${e(d.ti)}} = ${tn(d.tax, 4)}$.`);
+  k.r(`**Unlevered taxes:** $${tn(d.tax, 4)} \\times ${e(d.ebit)} = ${tn(d.tax * d.ebit, 2)}$ (€). Interest is a financing flow and is left out.`, 'utax', d.tax * d.ebit);
+  k.r(`**Free cash flow:** $\\text{EBITDA} - \\tau \\times \\text{EBIT} - \\text{CapEx} - \\Delta\\text{NWC} = ${e(d.ebitda)} - ${tn(d.tax * d.ebit, 2)} - ${e(d.capex)} - ${tq(dn, 0)} = ${tn(fcf, 2)}$ (€). Dividends are a financing flow and do not enter.`, 'fcf', fcf);
+  const sol = p_(`Excess cash is not working capital: NWC = (cash − excess cash) + inventory + receivables − payables = ${fmtNum(n25, 0)} in 2025 and ${fmtNum(n26, 0)} in 2026, ΔNWC = ${fmtNum(dn, 0)}. FCF = ${fmtNum(d.ebitda, 0)} − ${fmtNum(d.tax * d.ebit, 0)} − ${fmtNum(d.capex, 0)} − ${fmtNum(dn, 0)} = ${fmtNum(fcf, 0)} €.`);
+  return { ...withCalc(Q('L4.fcfCash', 4, html, parts), k.steps), solution: sol };
+}
+
+export function upgradeDraw() {
+  for (;;) {
+    const R = rstep(500, 3000, 100), c0 = rstep(0.75, 0.9, 0.01), c1 = +(c0 - rstep(0.05, 0.2, 0.01)).toFixed(2), T = pick([5, 8, 10, 10]);
+    const inv = roundTo(R * rstep(0.15, 0.3, 0.01), 10), ar = roundTo(R * rstep(0.08, 0.15, 0.01), 10), ap = roundTo(R * rstep(0.06, 0.14, 0.01), 10);
+    const q = pick([0.1, 0.15, 0.2, 0.25]), S0 = roundTo(R * rstep(0.1, 0.3, 0.05), 10), S1 = S0 + roundTo(R * rstep(0.05, 0.25, 0.05), 10);
+    const I = roundTo(R * rstep(0.3, 0.9, 0.05), 10), tau = pick([0.25, 0.3, 0.3, 0.35]), r = rstep(0.06, 0.12, 0.01);
+    if (ap >= inv || c1 <= 0.4) continue;
+    const rel = q * (inv - ap), dE = R * (c0 - c1), cfY = dE * (1 - tau) + tau * I / T, sal = (S1 - S0) * (1 - tau);
+    const cf0 = -I + rel, cfT = cfY + sal - rel, af = (1 - (1 + r) ** -T) / r, npv = cf0 + cfY * af + (sal - rel) / (1 + r) ** T;
+    if (Math.abs(npv) < 0.03 * I) continue;
+    return { R, c0, c1, T, inv, ar, ap, q, S0, S1, I, tau, r, rel, dE, cfY, sal, cf0, cfT, af, npv, name: co(['Paper', 'Mills', 'Manufacturing', 'Industries']) };
+  }
+}
+
+/** Incremental NPV of upgrading a plant: lower costs, a one-time release of working capital, a higher scrap value. */
+export function L4_upgrade(): Question {
+  const d = upgradeDraw(), e = (x: number) => fmtNum(x, 0);
+  const html = p_(`${d.name} is considering an upgrade of one of its plants. The plant will operate for another ${d.T} years and then close. It brings revenues of ${e(d.R)} per year with costs of ${P(d.c0, 0)} of sales (excluding depreciation); sales and costs stay constant and there is no inflation. The plant holds inventory of ${e(d.inv)}, accounts receivable of ${e(d.ar)} and accounts payable of ${e(d.ap)}, which also stay constant and are recovered when the plant closes. The plant is fully depreciated and can be sold in year ${d.T} for ${e(d.S0)} before tax.`) +
+    p_('The upgrade would') + '<ul><li>' + [
+      `cut costs to ${P(d.c1, 0)} of sales;`,
+      `immediately and permanently reduce inventory and accounts payable by ${P(d.q, 0)};`,
+      `raise the scrap value in year ${d.T} to ${e(d.S1)};`,
+      `require an investment of ${e(d.I)} today, depreciated straight-line to zero over the ${d.T} years.`,
+    ].join('</li><li>') + '</li></ul>' +
+    p_(`The firm can use any tax losses against its other profits. The tax rate is ${P(d.tau, 0)} and the discount rate ${pp(d.r, 0)}.`);
+  const parts: Part[] = [
+    N('What is the incremental cash flow today (t = 0)?', d.cf0, 'n', { key: 'cf0' }),
+    N(`What is the incremental cash flow in each of years 1 to ${d.T - 1}?`, d.cfY, 'n', { key: 'cfY' }),
+    N(`What is the incremental cash flow in year ${d.T}?`, d.cfT, 'n', { key: 'cfT' }),
+    N('What is the NPV of the upgrade?', d.npv, 'n', { key: 'npv' }),
+    C('Should the firm upgrade the plant?', ['Yes', 'No'], d.npv > 0 ? 0 : 1, 'dec'),
+  ];
+  const k = calc(), dep = d.I / d.T;
+  k.s(`**Working capital released today:** inventory falls by $${tn(d.q, 2)} \\times ${tn(d.inv, 0)} = ${tn(d.q * d.inv, 2)}$ (cash in) and payables by $${tn(d.q, 2)} \\times ${tn(d.ap, 0)} = ${tn(d.q * d.ap, 2)}$ (cash out): net $${tn(d.rel, 2)}$. Receivables do not change. Because the plant closes in year ${d.T}, that much less working capital is recovered then.`);
+  k.r(`**Cash flow today:** $-${tn(d.I, 0)} + ${tn(d.rel, 2)} = ${tn(d.cf0, 2)}$.`, 'cf0', d.cf0);
+  k.s(`**Yearly savings:** costs fall from ${P(d.c0, 0)} to ${P(d.c1, 0)} of sales, $${tn(d.R, 0)} \\times (${tn(d.c0, 2)} - ${tn(d.c1, 2)}) = ${tn(d.dE, 2)}$ more EBITDA.`);
+  k.r(`**Yearly cash flow:** after-tax savings plus the depreciation tax shield, $${tn(d.dE, 2)} \\times (1 - ${tn(d.tau, 2)}) + ${tn(d.tau, 2)} \\times \\frac{${tn(d.I, 0)}}{${d.T}} = ${tn(d.dE * (1 - d.tau), 2)} + ${tn(d.tau * dep, 2)} = ${tn(d.cfY, 2)}$.`, 'cfY', d.cfY);
+  k.s(`**Extra scrap value:** the plant is fully depreciated, so the whole sale price is taxed: $(${tn(d.S1, 0)} - ${tn(d.S0, 0)}) \\times (1 - ${tn(d.tau, 2)}) = ${tn(d.sal, 2)}$.`);
+  k.r(`**Cash flow in year ${d.T}:** $${tn(d.cfY, 2)} + ${tn(d.sal, 2)} - ${tn(d.rel, 2)} = ${tn(d.cfT, 2)}$.`, 'cfT', d.cfT);
+  k.r(`**NPV:** annuity factor $\\frac{1 - ${tn(1 + d.r, 2)}^{-${d.T}}}{${tn(d.r, 2)}} = ${tn(d.af, 6)}$. $${tn(d.cf0, 2)} + ${tn(d.cfY, 2)} \\times ${tn(d.af, 6)} + \\frac{${tq(d.sal - d.rel, 2)}}{${tn(1 + d.r, 2)}^{${d.T}}} = ${tn(d.cf0, 2)} + ${tn(d.cfY * d.af, 2)} + ${tq((d.sal - d.rel) / (1 + d.r) ** d.T, 4)} = ${tn(d.npv, 2)}$.`, 'npv', d.npv);
+  k.r(`**Decision:** the NPV is ${d.npv > 0 ? 'positive: upgrade' : 'negative: do not upgrade'}.`, 'dec');
+  const sol = p_(`t = 0: −${e(d.I)} + ${f2(d.rel)} released working capital = ${f2(d.cf0)}. Years 1–${d.T}: ${f2(d.dE)} × (1 − ${P(d.tau, 0)}) + ${P(d.tau, 0)} × ${f2(dep)} = ${f2(d.cfY)}; year ${d.T} adds ${f2(d.sal)} after-tax scrap and loses the ${f2(d.rel)} of working capital: ${f2(d.cfT)}. NPV at ${pp(d.r, 0)} = ${f2(d.npv)}.`);
+  return { ...withCalc(Q('L4.upgrade', 4, html, parts), k.steps), solution: sol };
+}
+
+export function abbottDraw() {
+  for (;;) {
+    const c = cur(), name = co(), n = rint(5, 30), P0 = rstep(10, 60, 1), F = rstep(50, 300, 10), rf = rstep(0.03, 0.07, 0.005);
+    const cr = +(rf + rstep(-0.01, 0.05, 0.005)).toFixed(4), M = rint(2, 6), tau = pick([0.25, 0.3, 0.35, 0.4]), dep = rstep(5, 30, 1);
+    const D = Array.from({ length: M }, (_, i) => (cr * F + (i === M - 1 ? F : 0)) / (1 + rf) ** (i + 1)).reduce((a, b) => a + b, 0);
+    const E = n * P0, V = D + E, wt = rstep(0.08, 0.14, 0.0025), ebit = Math.round(wt * V / (1 - tau));
+    const fcf = ebit * (1 - tau), wacc = fcf / V, wD = D / V, rE = (wacc - wD * rf * (1 - tau)) / (E / V), rU = wacc + wD * tau * rf;
+    if (cr <= 0.01 || Math.abs(cr - rf) < 1e-9 || wD < 0.1 || wD > 0.6 || rE <= rU) continue;
+    const VU = fcf / rU, ts = tau * rf * D, pvts = ts / rU;
+    return { c, name, n, P0, F, rf, cr, M, tau, dep, D, E, V, ebit, fcf, wacc, wD, rE, rU, VU, ts, pvts };
+  }
+}
+
+/** WACC and APV with risk-free coupon debt at market value and a constant debt-to-equity ratio. */
+export function L4_abbott(): Question {
+  const d = abbottDraw(), { c } = d;
+  const html = p_(`${d.name} has ${d.n} million shares outstanding at ${c.one(d.P0, 0)} per share. Its long-term debt is risk free, matures in ${d.M} years, pays annual coupons at a rate of ${pp(d.cr, 1)} on a face value of ${c.mil(d.F, 0)}, and the next coupon is due in exactly one year. Riskless interest rates are ${pp(d.rf, 1)} for all maturities. EBIT is ${c.mil(d.ebit, 0)} a year forever; capital expenditures equal depreciation at ${c.mil(d.dep, 0)} a year, and net working capital does not change. The tax rate is ${P(d.tau, 0)}, and the firm keeps its debt-to-equity ratio constant by issuing or buying back perpetual debt that yields ${pp(d.rf, 1)}. ${inMillions(c)} ${NOTE_PCT}`);
+  const parts: Part[] = [
+    N('What is the market value of the debt?', d.D, c.m, { key: 'D' }),
+    N('What is the WACC?', d.wacc * 100, 'pct', { key: 'wacc' }),
+    N('What is the return on equity?', d.rE * 100, 'pct', { key: 'rE' }),
+    N('What is the unlevered cost of capital (return on assets)?', d.rU * 100, 'pct', { key: 'rU' }),
+    N('What is the value of the firm if it were unlevered?', d.VU, c.m, { key: 'VU' }),
+    N('What is the present value of the interest tax shields?', d.pvts, c.m, { key: 'pvts' }),
+    N('What is the value of the firm under the APV approach?', d.VU + d.pvts, c.m, { key: 'apv' }),
+  ];
+  const k = calc(), cpn = d.cr * d.F;
+  const terms = Array.from({ length: d.M }, (_, i) => `\\frac{${tn(cpn + (i === d.M - 1 ? d.F : 0), 2)}}{${tn(1 + d.rf, 3)}^{${i + 1}}}`).join(' + ');
+  k.r(`**Debt at market value:** coupons of $${tn(d.cr, 3)} \\times ${tn(d.F, 0)} = ${tn(cpn, 2)}$ and the face value, discounted at the risk-free rate: $${terms} = ${tn(d.D, 4)}$ (${c.um}).`, 'D', d.D);
+  k.s(`**Equity and firm value:** $E = ${d.n} \\times ${tn(d.P0, 0)} = ${tn(d.E, 0)}$, $V = E + D = ${tn(d.E, 0)} + ${tn(d.D, 4)} = ${tn(d.V, 4)}$, so $D/V = ${tn(d.wD, 6)}$.`);
+  k.s(`**Free cash flow:** CapEx equals depreciation and NWC is constant, so $FCF = EBIT(1 - \\tau) = ${tn(d.ebit, 0)} \\times (1 - ${tn(d.tau, 2)}) = ${tn(d.fcf, 2)}$ a year forever.`);
+  k.r(`**WACC:** with constant leverage the firm is a perpetuity at the WACC, $V = \\frac{FCF}{WACC}$, so $WACC = \\frac{${tn(d.fcf, 2)}}{${tn(d.V, 4)}} = ${dp(d.wacc)}$.`, 'wacc', d.wacc * 100);
+  k.r(`**Return on equity:** the interest expense is $r_D \\times D$ at market value, not the coupon (the part above $${tn(d.rf, 3)} \\times D$ repays the premium). From $WACC = \\frac{E}{V} r_E + \\frac{D}{V} r_D (1 - \\tau)$: $r_E = \\frac{${tn(d.wacc, 6)} - ${tn(d.wD, 6)} \\times ${tn(d.rf, 3)} \\times (1 - ${tn(d.tau, 2)})}{${tn(1 - d.wD, 6)}} = \\frac{${tn(d.wacc - d.wD * d.rf * (1 - d.tau), 6)}}{${tn(1 - d.wD, 6)}} = ${dp(d.rE)}$.`, 'rE', d.rE * 100);
+  k.r(`**Unlevered cost of capital:** the pre-tax WACC, $r_U = \\frac{E}{V} r_E + \\frac{D}{V} r_D = ${tn(1 - d.wD, 6)} \\times ${tn(d.rE, 6)} + ${tn(d.wD, 6)} \\times ${tn(d.rf, 3)} = ${dp(d.rU)}$.`, 'rU', d.rU * 100);
+  k.r(`**Unlevered value:** $V^U = \\frac{FCF}{r_U} = \\frac{${tn(d.fcf, 2)}}{${tn(d.rU, 6)}} = ${tn(d.VU, 4)}$ (${c.um}).`, 'VU', d.VU);
+  k.r(`**Tax shields:** $\\tau \\, r_D \\, D = ${tn(d.tau, 2)} \\times ${tn(d.rf, 3)} \\times ${tn(d.D, 4)} = ${tn(d.ts, 4)}$ a year. With a constant debt-to-equity ratio they are as risky as the firm and are discounted at $r_U$: $\\frac{${tn(d.ts, 4)}}{${tn(d.rU, 6)}} = ${tn(d.pvts, 4)}$ (${c.um}).`, 'pvts', d.pvts);
+  k.r(`**APV:** $V^L = V^U + PV(DTS) = ${tn(d.VU, 4)} + ${tn(d.pvts, 4)} = ${tn(d.VU + d.pvts, 4)}$ (${c.um}), the same as $E + D$.`, 'apv', d.VU + d.pvts);
+  const sol = p_(`D = PV of the bond at ${pp(d.rf, 1)} = ${c.mil(d.D)}; E = ${c.mil(d.E, 0)}; V = ${c.mil(d.V)}. FCF = ${f2(d.ebit)} × (1 − ${P(d.tau, 0)}) = ${f2(d.fcf)}, WACC = FCF/V = ${pp(d.wacc)}. r<sub>E</sub> = (WACC − D/V·r<sub>D</sub>(1 − τ))/(E/V) = ${pp(d.rE)}; r<sub>U</sub> = ${pp(d.rU)}.`) +
+    p_(`APV: V<sup>U</sup> = ${f2(d.fcf)}/${pp(d.rU)} = ${c.mil(d.VU)}; PV(DTS) = ${P(d.tau, 0)} × ${pp(d.rf, 1)} × ${f2(d.D)} / ${pp(d.rU)} = ${c.mil(d.pvts)}; V<sup>L</sup> = ${c.mil(d.VU + d.pvts)}.`);
+  return { ...withCalc(Q('L4.abbott', 4, html, parts), k.steps), solution: sol };
+}

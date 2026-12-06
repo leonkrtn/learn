@@ -8,6 +8,7 @@ import { EXPLAIN } from './explain';
 import FormulaSheet from './FormulaSheet';
 import * as G from './generators';
 import * as G5 from './gen5';
+import * as G6 from './gen6';
 import { PROBLEM_SETS } from './ps';
 import { THEORY } from './theory';
 
@@ -15,6 +16,8 @@ const NUMERIC: [key: string, name: string, gen: () => Question][] = [
   ['L1.ipo', 'Cost of an IPO', G.L1_ipo],
   ['L1.rights', 'Rights issues', G.L1_rights],
   ['L1.winners', 'Underpricing and the winner’s curse', G.L1_winners],
+  ['L1.auction', 'Auction IPO with a uniform price', G.L1_auction],
+  ['L1.mechanics', 'IPO mechanics: offer price and new shares', G.L1_mechanics],
   ['L2.riskyDebt', 'Risky debt: face value, spread and rating', G.L2_riskyDebt],
   ['L2.seniority', 'Senior and subordinated debt', G.L2_seniority],
   ['L2.straight', 'Financing with straight debt', G.L2_straight],
@@ -27,10 +30,20 @@ const NUMERIC: [key: string, name: string, gen: () => Question][] = [
   ['L4.apv', 'APV with a debt schedule', G.L4_apv],
   ['L4.wacc', 'WACC and levered value', G.L4_wacc],
   ['L4.beta', 'Twin-firm beta and project WACC', G.L4_beta],
+  ['L4.fcfCash', 'Free cash flow with excess cash', G.L4_fcfCash],
+  ['L4.upgrade', 'Upgrading a plant: incremental NPV', G.L4_upgrade],
+  ['L4.abbott', 'WACC and APV with coupon debt at market value', G.L4_abbott],
   ['L5.ski', 'Book ahead or wait', G5.L5_ski],
   ['L5.timing', 'Invest now or wait: the timing option', G5.L5_timing],
   ['L5.abandon', 'Option to abandon', G5.L5_abandon],
   ['L5.guarantee', 'Price guarantee as a put', G5.L5_guarantee],
+  ['L5.tablet', 'Invest now or wait: two price states', G5.L5_tablet],
+  ['L5.perpetual', 'Perpetual option to invest: the threshold', G5.L5_perpetual],
+  ['L5.abandonPut', 'Option to abandon as a Black-Scholes put', G5.L5_abandonPut],
+  ['L5.dealer', 'Open now or in a year (continuous rates)', G5.L5_dealer],
+  ['L6.maxPrice', 'Maximum price for a target', G6.L6_maxPrice],
+  ['L6.freeRider', 'Tender offers and the free-rider problem', G6.L6_freeRider],
+  ['L6.exchange', 'Paying with stock: the exchange ratio', G6.L6_exchange],
 ];
 
 const topicIds = Object.keys(LECTURES);
