@@ -580,6 +580,20 @@ a.subjrow:hover + .subjrow { border-top-color: transparent; }
 .theorylist .t { font-size: calc(15.5px * var(--fs)); font-weight: 600; }
 .theorylist .d { font-size: calc(13.5px * var(--fs)); color: var(--muted); text-align: right; }
 
+/* study guide: question types by lecture, one page per type */
+.guidegroup h2 { font-size: calc(18px * var(--fs)); margin: 30px 0 10px; }
+.guidegroup:first-of-type h2 { margin-top: 0; }
+.guidelist a { grid-template-columns: 2.6rem 1fr auto; padding: 13px 20px; }
+.guidelist .lec {
+  width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); font-size: calc(12.5px * var(--fs)); font-weight: 700;
+}
+.guidedoc { padding-top: 10px; padding-bottom: 24px; }
+.guidedoc + .guidehead { margin-top: 30px; }
+.guidehead { font-size: calc(20px * var(--fs)); margin: 0 0 12px; }
+.guide .qpanel + .guidedoc { margin-top: 26px; }
+.guidedoc .exproblem + .steps { margin-top: 12px; }
+
 .lab { border: 1px solid var(--rule); border-radius: var(--r); margin: 22px 0 26px; overflow: hidden; background: var(--glass-fill); }
 .lab .labhead { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 18px; border-bottom: 1px solid var(--rule); background: var(--soft); }
 .lab .labhead b { font-size: calc(14.5px * var(--fs)); }

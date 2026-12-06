@@ -74,6 +74,7 @@ const ifd: SubjectModule = {
   FormulaSheet,
   cheatsheet: CHEATSHEET,
   explain: EXPLAIN,
+  guide: true,
   // Wrong answers on a practice question link to the theory page of its lecture.
   theory: THEORY.map(p => ({ ...p, types: [...p.types, ...problemSets.filter(s => s.topic === p.topic).flatMap(s => s.types.map(t => t.key))] })),
   answerNote: 'Enter numbers without units. Amounts in millions where the question says so (72 for €72 million). Returns may be entered as 15.6 or 0.156. Decimal comma and decimal point both work.',
