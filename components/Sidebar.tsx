@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { usePathname } from 'next/navigation';
 import Icon from './Icons';
 import Logo from './Logo';
@@ -59,9 +60,9 @@ export default function Sidebar({ email }: { email: string }) {
         {item('/theory', 'Theory', 'theory')}
         {item('/formulas', 'Formula sheet', 'formula')}
         {item('/slides', 'Slides', 'slides')}
-        {mod.extra && <>
+        {!!mod.extras?.length && <>
           <div className="group">Extra</div>
-          {item('/extra', mod.extra.label, mod.extra.icon)}
+          {mod.extras.map(x => <Fragment key={x.key}>{item('/extra/' + x.key, x.label, x.icon)}</Fragment>)}
         </>}
         <div className="group">You</div>
         {item('/cheatsheet', 'My cheatsheet', 'sheet')}

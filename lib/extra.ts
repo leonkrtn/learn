@@ -1,10 +1,12 @@
-/** A subject's extra: a self-contained study app (ported from a standalone HTML file) shown on /s/<slug>/extra. */
+/** A subject's extra: a self-contained study app (ported from a standalone HTML file) shown on /s/<slug>/extra/<key>. */
 export type ExtraApp = {
   /** Renders the app into a shadow root and returns the clean-up. */
   mount: (root: ShadowRoot) => () => void;
 };
 
 export type ExtraSpec = {
+  /** Path segment: /s/<slug>/extra/<key>. */
+  key: string;
   /** Sidebar label. */
   label: string;
   /** Page heading. */

@@ -27,6 +27,14 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ],
   },
   {
+    name: 'Delta hedging tables', where: 'Financial Derivatives, Extra',
+    items: [
+      { keys: ['Enter'], label: 'In a cell: next cell, or check the table after the last one' },
+      { keys: ['↑', '↓'], label: 'Same column, previous or next row' },
+      { keys: ['Esc'], label: 'Close the full-screen table' },
+    ],
+  },
+  {
     name: 'Flashcards', where: '',
     items: [
       { keys: ['Space', 'Enter'], label: 'Show the answer' },

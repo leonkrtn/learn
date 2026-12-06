@@ -85,13 +85,21 @@ const fd: SubjectModule = {
   cheatsheet: CHEATSHEET,
   explain: EXPLAIN,
   answerNote: 'Enter numbers without units. Prices and amounts in euros (index options in index points); deltas, gammas, thetas, α and numbers of shares, options or contracts as plain numbers (negative = sell or short). Theta is per day unless the question says annual. Rates, probabilities and volatilities may be entered as 12.5 or 0.125. Continuous compounding, days/365 and months/12 unless the question says otherwise. Decimal comma and decimal point both work.',
-  extra: {
+  extras: [{
+    key: 'exam',
     label: 'Exam practice',
     title: 'Exam practice',
     lede: 'Generated exam tasks by family with practice, cycle and mock-exam modes, a cheat sheet, statistics and settings.',
     icon: 'check',
     load: () => import('./extra/app'),
-  },
+  }, {
+    key: 'hedging',
+    label: 'Delta hedging',
+    title: 'Delta hedging tables',
+    lede: 'Generated four-period hedging tables for short and long calls and puts and a short call-and-put book: fill in shares, cash flows, interest and the hedged value, then check cell by cell.',
+    icon: 'table',
+    load: () => import('./extra/hedging'),
+  }],
 };
 
 export default fd;

@@ -7,13 +7,13 @@ import { useSubject } from './SubjectContext';
  * Hosts a subject's extra (lib/extra.ts) in a shadow root: the site's custom properties reach it, its own class
  * names stay apart from the site's. A fresh root per mount, so its listeners go with it.
  */
-export default function ExtraView() {
+export default function ExtraView({ extraKey }: { extraKey: string }) {
   const { mod } = useSubject();
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
-    const extra = mod.extra;
+    const extra = mod.extras?.find(x => x.key === extraKey);
     if (!extra || !host.current) return;
     let off: (() => void) | null = null, gone = false;
     const el = document.createElement('div');
@@ -24,7 +24,7 @@ export default function ExtraView() {
       setState('ready');
     }).catch(() => { if (!gone) setState('error'); });
     return () => { gone = true; off?.(); el.remove(); };
-  }, [mod]);
+  }, [mod, extraKey]);
 
   return (
     <div ref={host}>
