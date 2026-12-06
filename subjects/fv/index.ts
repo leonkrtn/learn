@@ -141,13 +141,14 @@ const fv: SubjectModule = {
   theory: THEORY.map(p => ({ ...p, types: [...p.types, ...problemSets.flatMap(s => s.types).filter(t => t.topic === p.topic).map(t => t.key)] })),
   explain: EXPLAIN,
   answerNote: 'Enter numbers without units. Percentages may be entered as 12.5 or 0.125. Betas and multiples as plain numbers. Amounts in millions unless the question asks per share. Decimal comma and decimal point both work. Use the minus sign for negative values.',
-  extra: {
+  extras: [{
+    key: 'guide',
     label: 'Study guide',
     title: 'Study guide',
     lede: 'Every exam topic with its explanation, formula, the professor\u2019s notes, an example question with new numbers and common mistakes, plus one full valuation case in linked steps.',
     icon: 'book',
     load: () => import('./extra/app'),
-  },
+  }],
 };
 
 export default fv;

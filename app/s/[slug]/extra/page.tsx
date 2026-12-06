@@ -1,21 +1,10 @@
-import { notFound } from 'next/navigation';
-import ExtraView from '@/components/ExtraView';
+import { notFound, redirect } from 'next/navigation';
 import { getSubject } from '@/subjects';
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+/** /s/<slug>/extra opens the subject's first extra (older links point here). */
+export default async function ExtraIndex({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return { title: getSubject(slug)?.extra?.title || 'Extra' };
-}
-
-export default async function ExtraPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const extra = getSubject(slug)?.extra;
-  if (!extra) notFound();
-  return (
-    <div className="page">
-      <div className="pagehead"><h1>{extra.title}</h1></div>
-      <p className="lede">{extra.lede}</p>
-      <ExtraView />
-    </div>
-  );
+  const first = getSubject(slug)?.extras?.[0];
+  if (!first) notFound();
+  redirect(`/s/${slug}/extra/${first.key}`);
 }

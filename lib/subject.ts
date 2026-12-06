@@ -60,8 +60,8 @@ export type SubjectModule = {
   /** One explanation with a worked example for every type in `allTypes`, opened from a wrong answer. */
   explain: ExplainMap;
   answerNote: string;
-  /** A self-contained study app of its own, under "Extra" in the sidebar (/s/<slug>/extra). */
-  extra?: ExtraSpec;
+  /** Self-contained study apps of its own, under "Extra" in the sidebar (/s/<slug>/extra/<key>); the first is the default. */
+  extras?: ExtraSpec[];
 };
 
 export type { ConceptBank };
