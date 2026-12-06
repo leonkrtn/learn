@@ -57,6 +57,7 @@ export default function Sidebar({ email }: { email: string }) {
         {item('/marked', 'Marked questions', 'flag')}
         <div className="group">Learn</div>
         {item('/cards', 'Flashcards', 'cards')}
+        {mod.guide && item('/guide', 'Study guide', 'book')}
         {item('/theory', 'Theory', 'theory')}
         {item('/formulas', 'Formula sheet', 'formula')}
         {item('/slides', 'Slides', 'slides')}

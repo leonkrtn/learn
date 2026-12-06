@@ -62,9 +62,32 @@ export type SubjectModule = {
   answerNote: string;
   /** Self-contained study apps of its own, under "Extra" in the sidebar (/s/<slug>/extra/<key>); the first is the default. */
   extras?: ExtraSpec[];
+  /** Study guide (/s/<slug>/guide): every question type on its own page with its explanation and questions of only that type. */
+  guide?: boolean;
 };
 
 export type { ConceptBank };
 
 /** Lecture types plus problem-set types, for statistics and look-ups by key. */
 export const allTypes = (m: SubjectModule): TypeDef[] => [...m.types, ...(m.problemSets || []).flatMap(p => p.types)];
+
+export type GuideEntry = { type: TypeDef; group: string };
+
+/**
+ * The question types of the study guide in order: every lecture type by lecture, then the problem-set types that have
+ * an explanation of their own (the others practise a lecture type's calculation and would repeat it).
+ */
+export function guideEntries(m: SubjectModule): GuideEntry[] {
+  const out: GuideEntry[] = [];
+  for (const t of m.topics) {
+    for (const type of m.types.filter(x => x.topic === t.id)) out.push({ type, group: `Lecture ${t.id} · ${t.name}` });
+  }
+  for (const p of m.problemSets || []) {
+    const label = `${p.label ?? 'Problem set ' + p.id}: ${p.title}`;
+    for (const type of p.types) {
+      const own = m.explain[type.key];
+      if (own && typeof own === 'object') out.push({ type, group: label });
+    }
+  }
+  return out;
+}
