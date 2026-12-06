@@ -36,7 +36,8 @@ export default function QuestionView({ q, answers, onChange, graded, onSubmit, a
   }, [q, autoFocus]);
 
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    // Once checked, Enter is left to the page (the Runner moves on to the next question).
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || locked) return;
     e.preventDefault();
     const inputs = [...(box.current?.querySelectorAll<HTMLInputElement>('input.numin') || [])];
     const i = inputs.indexOf(e.currentTarget);
