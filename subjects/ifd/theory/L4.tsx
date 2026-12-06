@@ -26,6 +26,16 @@ export default function L4() {
       </ol>
 
       <p>Zero One (2026 statements): NWC 3,500 + 27,500 + 27,000 − 30,000 = 28,000 in 2025 and 34,500 in 2026, ΔNWC = 6,500. τ = 3,000/12,000 = 25%, so unlevered taxes 0.25 × 12,500 = 3,125. CapEx = (26,000 − 21,500) + 2,000 = 6,500. FCF = 14,500 − 3,125 − 6,500 − 6,500 = −1,625.</p>
+      <p><b>Excess cash.</b> Cash beyond what the business needs is a financial asset, not working capital: NWC = (cash − excess cash) + inventory + receivables − payables, and changes in excess cash stay out of the FCF. In problem set 4 excess cash rises from 2,000 to 2,500, so ΔNWC is 500 lower, 6,000, and the FCF 500 higher, −1,125.</p>
+
+      <h2 id="upgrade">Incremental cash flows of an upgrade</h2>
+      <ol className="steps">
+        <li><div><b>Today:</b> the investment, plus working capital released by a one-time cut in inventory (cash in) and payables (cash out).</div></li>
+        <li><div><b>Every year:</b> after-tax cost savings plus the depreciation tax shield, ΔEBITDA(1 − τ) + τ × I/T. With other profits in the firm, tax losses can always be used.</div></li>
+        <li><div><b>Last year:</b> the after-tax extra scrap value (fully depreciated: the whole price is taxed), minus the working capital released today, which is then not recovered.</div></li>
+      </ol>
+      <p>The Office: revenue 1,000, costs 80% → 65%, inventory 250 and payables 100 cut by 20%, scrap 200 → 400, investment 600 over 10 years, τ = 30%, r = 8%. Today −600 + 30 = −570; years 1–10: 150 × 0.7 + 0.3 × 60 = 123; year 10 also + 200 × 0.7 − 30 = 110. NPV = −570 + 123 × 6.7101 + 110/1.08<sup>10</sup> = 306.29: upgrade.</p>
+
 
       <h2 id="rate">Which discount rate</h2>
       <p>The opportunity cost of capital comes from the CAPM: E[R] = r<sub>f</sub> + β(E[R<sub>M</sub>] − r<sub>f</sub>). The beta must be the project’s, not the firm’s: take twin firms in the project’s business, unlever their equity beta (β<sub>U</sub> = E/V β<sub>E</sub> + D/V β<sub>D</sub>) and relever it at the project’s capital structure. Cyclical businesses and high operating leverage mean high betas; volatile but diversifiable cash flows do not.</p>
@@ -88,6 +98,10 @@ export default function L4() {
         }}
       </Lab>
 
+      <h2 id="abbott">WACC and APV from market values</h2>
+      <p>When the firm’s shares and debt trade, value them at market prices: risk-free coupon debt is worth its coupons and face value discounted at r<sub>f</sub>. With a level perpetual FCF = EBIT(1 − τ) (CapEx = depreciation, no change in NWC) and a constant debt-to-equity ratio, V = E + D = FCF/WACC, so WACC = FCF/V. The interest expense that creates the tax shield is r<sub>f</sub> × D at market value, not the coupon. Then r<sub>E</sub> = (WACC − D/V·r<sub>D</sub>(1 − τ))/(E/V), r<sub>U</sub> = E/V·r<sub>E</sub> + D/V·r<sub>D</sub>, and APV = FCF/r<sub>U</sub> + τr<sub>D</sub>D/r<sub>U</sub> gives back E + D.</p>
+      <p>Abbott: 10m shares at $40, 10% coupon on $100m, 4 years, r<sub>f</sub> = 6%, EBIT 106, τ = 40%. D = 113.86, V = 513.86, FCF = 63.6, WACC = 12.38%, r<sub>E</sub> = 14.88%, r<sub>U</sub> = 12.91%, V<sup>U</sup> = 492.69, PV(DTS) = 21.17, APV = 513.86.</p>
+
       <h2>Where marks get lost</h2>
       <div className="pitfall"><b>Taxes on EBIT</b>Unlevered taxes are τ × EBIT; the interest tax saving belongs to the financing side (APV or WACC), never to the FCF.</div>
       <div className="pitfall"><b>Sign of ΔNWC</b>Subtract increases, add decreases, and recover the NWC at the end of the project.</div>
@@ -95,6 +109,9 @@ export default function L4() {
       <div className="pitfall"><b>Rate for the tax shield</b>r<sub>D</sub> for a fixed schedule, r<sub>U</sub> for a constant leverage ratio.</div>
       <div className="pitfall"><b>Debt at the start of the year</b>Year t’s interest, and so its tax shield, comes from the debt outstanding at the start of the year, before that year’s repayment.</div>
       <div className="pitfall"><b>How much to borrow</b>A target D/V applies to the levered value: Carioca borrows 40% × 200 = 80, not 40% × 186.15.</div>
+      <div className="pitfall"><b>Excess cash is not working capital</b>Subtract it from cash before computing NWC.</div>
+      <div className="pitfall"><b>Working capital released today</b>If the plant closes later, that much less working capital is recovered at the end.</div>
+      <div className="pitfall"><b>Coupon is not interest expense</b>For debt above par, the tax shield uses r<sub>D</sub> × market value of debt.</div>
       <div className="pitfall"><b>Consumption is not a cost</b>What the owners do with the profits (the sports car) does not enter the project’s cash flows.</div>
 
       <h2>Check yourself</h2>

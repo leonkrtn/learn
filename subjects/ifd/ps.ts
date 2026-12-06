@@ -7,6 +7,7 @@ import type { Part, Question } from '@/lib/engine/types';
 import { BANK } from './concepts';
 import * as G from './generators';
 import * as G5 from './gen5';
+import * as G6 from './gen6';
 
 const pp = (x: number, d = 2) => P(x, d);
 const f2 = (x: number) => fmtNum(x, 2);
@@ -345,6 +346,18 @@ export function PS4_msc(): Question {
 
 const PS4_short = () => shortAnswer('PS4.short', '4', BANK['4'].MC);
 const PS5_short = () => shortAnswer('PS5.short', '5', BANK['5'].MC);
+const PS6_short = () => shortAnswer('PS6.short', '6', BANK['6'].MC);
+
+export function PS6_priceMc(): Question {
+  const d = G6.maxPriceDraw(), { c } = d;
+  const html = G6.maxPriceText(d) + p_(`What is the maximum price per share ${d.bidder} should offer for ${d.target}?`);
+  const k = calc();
+  k.s(`**Costs of capital:** $r_B = ${tn(d.rf, 3)} + ${tn(d.bB, 2)} \\times ${tn(d.mrp, 3)} = ${tn(d.rB, 6)}$, $r_A = ${tn(d.rf, 3)} + ${tn(d.bA, 2)} \\times ${tn(d.mrp, 3)} = ${tn(d.rA, 6)}$.`);
+  k.s(`**Values:** stand-alone $V_A = ${tn(d.VA, 4)}$, combined $V_{AB} = \\frac{${tn(d.fA, 0)}}{${tn(d.rA, 4)} - ${tn(d.g2, 3)}} + \\frac{${tn(d.fB, 0)}}{${tn(d.rB, 4)} - ${tn(d.g2, 3)}} = ${tn(d.VAB, 4)}$.`);
+  k.r(`**Maximum price:** $\\frac{V_{AB} - V_A - D_B}{n_B} = \\frac{${tn(d.VAB, 4)} - ${tn(d.VA, 4)} - ${tn(d.DB, 0)}}{${d.nB}} = ${tn(d.perB, 4)}$.`, 'ans', d.perB);
+  const wrong = [(d.VAB - d.VA) / d.nB, (d.VB2 - d.DB) / d.nB, d.PB, (d.VB + d.syn) / d.nB, (d.VAB - d.VA - d.DB - d.DA) / d.nB];
+  return mcNum('PS6.priceMc', '6', html, d.perB, wrong, one(c.s), { calc: k.steps, sol: p_(`X = V<sub>AB</sub> − V<sub>A</sub> − D<sub>B</sub> = ${c.mil(d.X)}, ${c.one(d.perB)} per share. Not the combined value minus the bidder alone without subtracting the target’s debt, and not the stand-alone price ${c.one(d.PB)}.`) });
+}
 
 // ---------------------------------------------------------------------
 
@@ -388,6 +401,9 @@ export const PROBLEM_SETS: PsSpec[] = [
     T('PS4.waccMc', 'WACC and levered value', PS4_waccMc, false),
     T('PS4.betaMc', 'Cost of capital from a twin firm', PS4_betaMc, false),
     T('PS4.terminalMc', 'Salvage and continuation value', PS4_terminalMc, false),
+    T('PS4.fcfCash', 'Free cash flow with excess cash (Zero One)', retag('PS4.fcfCash', G.L4_fcfCash)),
+    T('PS4.office', 'Upgrading a plant (The Office)', retag('PS4.office', G.L4_upgrade)),
+    T('PS4.abbott', 'WACC, return on equity and APV (Abbott)', retag('PS4.abbott', G.L4_abbott)),
     T('PS4.short', 'Short answers', PS4_short, false),
   ] },
   { id: '5', topic: '5', title: 'Real options', types: [
@@ -396,6 +412,12 @@ export const PROBLEM_SETS: PsSpec[] = [
     T('PS5.abandon', 'Value of a business you can sell (quiz)', retag('PS5.abandon', G5.L5_abandon)),
     T('PS5.guarantee', 'Acquisition offer with a price guarantee (quiz)', retag('PS5.guarantee', G5.L5_guarantee)),
     T('PS5.short', 'Short answers', PS5_short, false),
+  ] },
+  { id: '6', topic: '6', title: 'Mergers and acquisitions', types: [
+    T('PS6.vespo', 'Maximum acquisition price (lecture exercise)', retag('PS6.vespo', G6.L6_maxPrice), false),
+    T('PS6.tarcom', 'Free-rider problem (lecture exercise)', retag('PS6.tarcom', G6.L6_freeRider), false),
+    T('PS6.priceMc', 'Maximum price per share', PS6_priceMc, false),
+    T('PS6.short', 'Short answers', PS6_short, false),
   ] },
 ];
 

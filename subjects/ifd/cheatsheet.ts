@@ -15,6 +15,9 @@ Perfect market: $P=\frac{V_{after}-\text{proceeds}}{n_{old}}$; new shares = proc
 Cost to old shareholders = underpricing $n_{new}(P_1-P_{offer})$ + spread $n_{new}P_{offer}s$.
 AquaVibe: 10m old, 5m new at \$20, 7%, $P_1=50$: proceeds 93, $V=750$, fair 65.70, 1.42m shares would do; cost 150 + 7 = 157.`),
   B('1', 'Rights issue', r`$k$ rights buy one share at $X$: $P_{after}=\frac{nP+\text{raised}}{n+n/k}$. Subscription price irrelevant to wealth (pro-rata rights, exercised or sold). MacKenzie: 10m at 40, 5 rights + \$30 ⇒ 60 raised, $P=38.33$; 1 right + \$6 ⇒ $P=23$, same wealth.`),
+  B('1', 'Auction IPO, mechanics, right value', r`Uniform price: highest price where cumulative bids ≥ issue; all pay it, bids at it rationed. Pendle: 1m shares clear at \$13 ⇒ net $0.97\times13=12.61$m.
+Net target: gross $=\frac{net}{1-s}$; $n'P'=V_{pre}+net$, $(n'-n)P'=gross$. RealNetworks: 37.5, $P'=12.50$, 3m shares.
+Right $=\frac{P_{after}-X}{k}$ = drop in old price. Quantum 3-for-7 at 6, $P=10$: $P_{after}=8.80$, right 1.20.`),
   B('1', 'Winner’s curse', r`Return per unit bid $=\sum p_s\cdot\text{alloc}_s\cdot r_s$ (zero on the unallocated part; don’t divide by allocation). Sterling: average 15.6%, with allocations 10/30/100%: 1.68%. Break-even in moderate cases: $0.008+0.24x-0.02=0$ ⇒ $x=5\%$. Underpricing keeps uninformed investors in.`),
 
   // Lecture 2
@@ -40,6 +43,9 @@ $NWC=$ cash + inventory + A/R − A/P (increase = outflow, recovered at the end)
   B('4', 'APV and WACC', r`$V^L=V^U+PV(DTS)$ + other; DTS$_t=\tau r_DD_{t-1}$, discount at $r_D$ (fixed schedule; perpetual: $\tau D$) or $r_U$ (constant leverage).
 $$WACC=\tfrac{E'}{V}r_{E'}+\tfrac{D'}{V}r_{D'}(1-\tau)$$
 Constant leverage: $r_U-\frac DV\tau r_D$; APV check $V^L=V^U+\frac{\tau r_D\frac DV V^L}{r_U-g}$; borrow $\frac DV V^L$, buy back shares. Same value; APV for fixed schedules, subsidised loans, distress costs.`),
+  B('4', 'Excess cash, upgrade, coupon debt', r`Excess cash out of NWC (financial asset); Δexcess cash not in FCF.
+Upgrade: $CF_0=-I+q(\text{Inv}-\text{AP})$; yearly $\Delta EBITDA(1-\tau)+\tau\frac IT$; last year $+(S_1-S_0)(1-\tau)-q(\text{Inv}-\text{AP})$. Office: −570, 123, 233 ⇒ NPV 306.29.
+Abbott: $D=$ PV at $r_f$ (113.86), $WACC=\frac{FCF}{E+D}$ = 12.38%, interest $=r_fD$ not coupon; $r_E$ 14.88%, $r_U$ 12.91%, $V^U+\frac{\tau r_fD}{r_U}=513.86$.`),
 
   // Lecture 5
   B('5', 'Book ahead or wait', r`Book: $\frac{pV}{1+r}-A$ (pay for sure, enjoy with $p$). Wait: $\frac{p(V-L)}{1+r}$ (pay only if you go). Indifferent at $p^*=\frac{A(1+r)}{L}$.
@@ -50,6 +56,16 @@ Invest now only if $V-I>C$. Zenith: $V=40$, $I=35$, 15%, σ 25%, 4%: $S_x=34$, $
   B('5', 'Option to abandon', r`Each branch: keep (perpetuity $\frac{R-C}{r}$) or sell next year ($\frac{S}{1+r}$); value $=\max\big(S,\ \sum p_s\max(\text{keep}_s,\tfrac S{1+r})\big)$.
 Flowline: 950k, +10%/−3%, costs 900k, $S=750$k, 10%: 1.45 and 0.68 ⇒ 1.07m; +3%/−2% ⇒ sell now, 0.75m.`),
   B('5', 'Guarantee = put', r`Shares plus a buy-back price $K$ in one year: $n(S+P)$, $P=C-S+PV(K)$. AltAir: 1m shares at \$25, $K=25$, 6.18%, σ 30%: $C=3.68$, $P=2.22$ ⇒ \$27.22m.`),
+  B('5', 'Wait a year, abandon put, perpetual option', r`Two price states, perpetuity: now $\frac{E[P]}r-I$, wait $\frac{q(P_u/r-I)}{1+r}$. Tablets: 400 vs 636.36 ⇒ wait.
+Continuous: $C=S_xN(d_1)-Ke^{-rT}N(d_2)$, $d_1=\frac{\ln(S_x/K)+(r+\sigma^2/2)T}{\sigma\sqrt T}$, $S_x=V-FCF_1e^{-r_k}$. Dealership: $C=1.214>1$ ⇒ wait.
+Abandon: $P=Le^{-rT}N(-d_2)-VN(-d_1)$; 60/60, 8 mo, 35.23% ⇒ 6.53.
+Perpetual: $\tfrac12\sigma^2\beta(\beta-1)+(r-\delta)\beta-r=0$, $\bar S=\frac{\beta}{\beta-1}K$, $C=(\bar S-K)(S/\bar S)^\beta$; σ, r ↑ ⇒ $\bar S$ ↑; δ ↑ ⇒ $\bar S$ ↓.`),
+
+  // Lecture 6
+  B('6', 'Maximum price', r`$V_{AB}=V_A+V_B+\Delta V$; NPV $=\Delta V-(X-E_B)$ ⇒ $X\le V_{AB}-V_A-D_B$. Each firm at its own $r_U=r_f+\beta_U(E[R_M]-r_f)$, $V=\frac{FCF_1}{r-g}$.
+Vespo/Airsub: 11.5%, 10.9%; $V_B=736.84$, $V_A=1067.42$, $V_{AB}$ (3%) $=2026.06$ ⇒ $X=858.65$, \$57.24/share; stock: $P_A=28.91$ ⇒ 29.70m shares.`),
+  B('6', 'Cash or stock', r`Exchange ratio $=\frac{P_T(1+\pi)}{P_A}$; $P_{post}=\frac{n_AP_A+n_TP_T+S}{n_A+\text{ratio}\cdot n_T}$; bidder ok while ratio $\le\frac{P_T+S/n_T}{P_A}$. Cash: gain $S-\pi n_TP_T$. Stock: target shares synergies/mispricing, defers tax, larger premiums; accounting same (goodwill).`),
+  B('6', 'Free-rider problem', r`Small holder tenders only at $P(1+g)$ ⇒ bidder gains 0, loses cost. Large holder $h$: $p\ge\frac{hP-(h-0.5)P(1+g)}{0.5}$. Toehold: $t\cdot Pg=$ cost. Tarcom: £27; 51.6% ⇒ £19.78; toehold 0.714m (7.14%).`),
 ];
 
 /** Hand-written entries per lecture, followed by the lecture's key facts from the concept bank. */

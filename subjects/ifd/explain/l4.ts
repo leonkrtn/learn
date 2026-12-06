@@ -305,4 +305,122 @@ NPV of the MSc ≈ €226.4 thousand.
 - Subtracting the party or a fairly priced loan as a cost.
 - Using pre-tax salaries.
 `,
+  'L4.fcfCash': ex`
+@task
+You get a balance sheet for two years and an income statement, the capital expenditure, and the firm's **excess cash** at both dates. You are asked for net working capital, its change, the unlevered taxes and the free cash flow.
+
+@idea
+Excess cash is cash the business does not need to operate; it is a financial asset, like a deposit. It is therefore **not part of net working capital**, and changes in it are not part of the free cash flow:
+
+$$NWC = (\text{cash} - \text{excess cash}) + \text{inventory} + \text{receivables} - \text{payables}$$
+
+$$FCF = EBITDA - \tau \times EBIT - CapEx - \Delta NWC$$
+
+Interest and dividends are financing flows and stay out.
+
+@steps
+1. Operating cash $=$ cash $-$ excess cash, for both years.
+2. NWC for both years; $\Delta NWC = NWC_{2026} - NWC_{2025}$.
+3. Tax rate $=$ taxes $/$ taxable income; unlevered taxes $= \tau \times EBIT$.
+4. $FCF = EBITDA - \tau EBIT - CapEx - \Delta NWC$.
+
+@example
+2025: cash 3,500 € of which 2,000 € excess, inventory 27,500 €, receivables 27,000 €, payables 30,000 €. 2026: cash 4,000 € of which 2,500 € excess, inventory 29,000 €, receivables 28,000 €, payables 31,000 €. EBITDA 40,000 €, EBIT 36,000 €, tax rate 25%, CapEx 6,000 €.
+
+@solution
+1. Operating cash: $3{,}500 - 2{,}000 = 1{,}500$ and $4{,}000 - 2{,}500 = 1{,}500$.
+2. $NWC_{2025} = 1{,}500 + 27{,}500 + 27{,}000 - 30{,}000 = 26{,}000$; $NWC_{2026} = 1{,}500 + 29{,}000 + 28{,}000 - 31{,}000 = 27{,}500$; $\Delta NWC = 1{,}500$.
+3. Unlevered taxes $= 0.25 \times 36{,}000 = 9{,}000$.
+4. $FCF = 40{,}000 - 9{,}000 - 6{,}000 - 1{,}500 = 23{,}500$ €.
+
+@answer
+Free cash flow 23,500 €; the 500 € increase in excess cash is not deducted.
+
+@pitfalls
+- Counting all cash as working capital, so that the build-up of excess cash lowers the FCF.
+- Deducting interest or dividends.
+- Taxing EBIT minus interest instead of EBIT.
+`,
+
+  'L4.upgrade': ex`
+@task
+A firm can upgrade a plant that will close in $T$ years. The upgrade cuts costs, reduces inventory and payables once and for all, raises the scrap value, and costs an investment that is depreciated straight-line to zero. You are asked for the incremental cash flows today, in the middle years and in the last year, the NPV and whether to upgrade.
+
+@idea
+Only the **differences** between upgrading and not upgrading count.
+
+- **Today:** the investment, plus the working capital released: inventory falls (cash in), payables fall (cash out). Receivables do not change.
+- **Every year:** the after-tax cost savings plus the depreciation tax shield, $\Delta EBITDA(1 - \tau) + \tau \times I/T$. Tax losses can be used elsewhere, so the shield always counts.
+- **Last year:** the after-tax extra scrap value (the plant is fully depreciated, so the whole price is taxed) and, because working capital is recovered at closure, the amount released today is **not** recovered then.
+
+$$NPV = CF_0 + CF \times \frac{1 - (1+r)^{-T}}{r} + \frac{(S_1 - S_0)(1 - \tau) - \text{released NWC}}{(1+r)^T}$$
+
+@steps
+1. Released NWC $= q \times (\text{inventory} - \text{payables})$; $CF_0 = -I +$ released NWC.
+2. $\Delta EBITDA =$ revenue $\times$ (old cost ratio $-$ new cost ratio).
+3. Yearly $CF = \Delta EBITDA (1 - \tau) + \tau I/T$.
+4. Last year: $CF + (S_1 - S_0)(1 - \tau) -$ released NWC.
+5. Discount: annuity for the yearly flows plus the extra last-year items.
+
+@example
+Revenue 1,000 a year for 10 more years; costs fall from 80% to 65% of sales; inventory 250, receivables 100, payables 100, inventory and payables cut by 20%; scrap value rises from 200 to 400; investment 600; tax 30%; discount rate 8%.
+
+@solution
+1. Released NWC $= 0.2 \times (250 - 100) = 30$; $CF_0 = -600 + 30 = -570$.
+2. $\Delta EBITDA = 1{,}000 \times (0.80 - 0.65) = 150$.
+3. Yearly $CF = 150 \times 0.7 + 0.3 \times 60 = 105 + 18 = 123$.
+4. Year 10: $123 + 200 \times 0.7 - 30 = 123 + 140 - 30 = 233$.
+5. Annuity factor $= 6.7101$; $NPV = -570 + 123 \times 6.7101 + \frac{110}{1.08^{10}} = -570 + 825.34 + 50.95 = 306.29$.
+
+@answer
+NPV ≈ 306.29 > 0: upgrade.
+
+@pitfalls
+- Counting the whole EBITDA of the plant instead of the savings.
+- Forgetting that the working capital released today is missing at closure.
+- Treating the receivables as reduced.
+- Taxing only the gain over a book value: the plant is fully depreciated, so all of the extra scrap value is taxed.
+- Leaving out the depreciation tax shield of the investment.
+`,
+
+  'L4.abbott': ex`
+@task
+A firm has shares at a market price and risk-free coupon debt with a few years to maturity. EBIT is constant forever, CapEx equals depreciation and NWC does not change; the firm keeps its debt-to-equity ratio constant. You are asked for the market value of the debt, the WACC, the return on equity, the unlevered cost of capital, and the APV with its parts.
+
+@idea
+- **Debt at market value:** discount coupons and face value at the risk-free rate. If the coupon exceeds that rate, the bond trades above par.
+- **WACC from market values:** $FCF = EBIT(1-\tau)$ is a level perpetuity and the leverage ratio is constant, so $V = E + D = FCF/WACC$.
+- **Return on equity:** from $WACC = \frac{E}{V} r_E + \frac{D}{V} r_D (1 - \tau)$. The interest expense is $r_D \times D$ at market value, not the coupon: the part of the coupon above it pays back the premium over par.
+- **APV:** $r_U = \frac{E}{V} r_E + \frac{D}{V} r_D$. With a constant leverage ratio the tax shields are as risky as the firm and are discounted at $r_U$:
+
+$$V^L = \frac{FCF}{r_U} + \frac{\tau \, r_D \, D}{r_U}$$
+
+which equals $E + D$.
+
+@steps
+1. $D = \sum$ coupon$/(1+r_f)^t +$ face$/(1+r_f)^M$; $E = n \times P$; $V = D + E$.
+2. $FCF = EBIT(1 - \tau)$; $WACC = FCF/V$.
+3. $r_E = [WACC - \frac{D}{V} r_f (1 - \tau)]/\frac{E}{V}$.
+4. $r_U = \frac{E}{V} r_E + \frac{D}{V} r_f$.
+5. $V^U = FCF/r_U$; $PV(DTS) = \tau r_f D/r_U$; $V^L = V^U + PV(DTS)$.
+
+@example
+10 million shares at 40 €; debt with face value 100 million €, 10% annual coupon, 4 years to maturity; risk-free rate 6%; EBIT 106 million € a year; tax 40%.
+
+@solution
+1. $D = \frac{10}{1.06} + \frac{10}{1.06^2} + \frac{10}{1.06^3} + \frac{110}{1.06^4} = 9.43 + 8.90 + 8.40 + 87.13 = 113.86$; $E = 400$; $V = 513.86$.
+2. $FCF = 106 \times 0.6 = 63.6$; $WACC = 63.6/513.86 = 12.38\%$.
+3. $D/V = 0.2216$; $r_E = \frac{0.12377 - 0.2216 \times 0.06 \times 0.6}{0.7784} = 14.88\%$.
+4. $r_U = 0.12377 + 0.2216 \times 0.4 \times 0.06 = 12.91\%$.
+5. $V^U = 63.6/0.12909 = 492.69$; $PV(DTS) = 0.4 \times 0.06 \times 113.86/0.12909 = 21.17$; $V^L = 513.86$ million €.
+
+@answer
+WACC 12.38%, return on equity 14.88%, APV 513.86 million € (= E + D).
+
+@pitfalls
+- Using the face value of the debt instead of its market value.
+- Taking the full coupon as interest expense for the tax shield.
+- Discounting the tax shields at $r_D$ although the firm keeps a constant leverage ratio; that breaks the match between WACC and APV.
+- Computing $r_E$ with M&M II at book weights.
+`,
 };

@@ -54,6 +54,7 @@ Because every shareholder receives rights in proportion to their holding, the su
 2. $P_{after} = (n P_0 + \text{cash})/(n + n/k)$.
 3. Repeat for the alternative plan.
 4. Same cash raised and rights to everyone → shareholders are indifferent.
+5. One right is worth the gain on a new share spread over the rights it takes: $(P_{after} - X)/k$.
 
 @example
 10 million shares at €50. 4 rights buy one new share at €30. Alternative: each right buys one share at €7.50.
@@ -63,6 +64,7 @@ Because every shareholder receives rights in proportion to their holding, the su
 2. $P_{after} = (500 + 75)/12.5 = €46.00$.
 3. Alternative: 10m new shares × €7.50 $= €75$m; $P = 575/20 = €28.75$.
 4. A holder of 4 shares ends with 5 shares worth €230 (plan 1) or 8 shares worth €230 (plan 2), paying €30 either way.
+5. One right: $(46 - 30)/4 = €4$, exactly the drop of the old share from €50 to €46.
 
 @answer
 €75m raised in both plans; price €46.00 or €28.75; shareholders are indifferent.
@@ -138,5 +140,80 @@ False. With all rights exercised or sold, the subscription price does not change
 - "Underpricing benefits the original shareholders": false.
 - "Uninformed investors earn the average first-day return": false.
 - "The share price is unchanged after a rights issue": false, it falls to the new average.
+`,
+  'L1.auction': ex`
+@task
+A firm sells a fixed number of shares in an auction IPO with a uniform price. You get a table of prices and the number of shares bid at each, and the underwriter's spread. You are asked for the price at which the shares are sold, the gross and net proceeds, and how many shares an investor who bid at the clearing price receives.
+
+@idea
+All shares are sold at one price, the **highest price at which the bids cover the whole issue**. Add up the bids from the top price down: the clearing price is the first price at which the cumulative demand reaches the number of shares offered. Everyone pays that price, also those who bid more.
+
+Bids above the clearing price are filled in full. The shares left over are shared pro rata among the bids exactly at the clearing price:
+
+$$\text{fill} = \frac{\text{shares offered} - \text{shares bid above the clearing price}}{\text{shares bid at the clearing price}}$$
+
+Net proceeds are the gross proceeds minus the spread.
+
+@steps
+1. Cumulative demand from the highest price down.
+2. Clearing price: the first price at which cumulative demand $\ge$ shares offered.
+3. Gross proceeds $=$ shares offered $\times$ clearing price.
+4. Net proceeds $=$ gross $\times (1 - s)$.
+5. Fill at the clearing price; shares received $=$ shares bid $\times$ fill.
+
+@example
+1,000,000 shares are sold. Bids: €15: 300,000; €14: 400,000; €13: 600,000; €12: 300,000; €11: 100,000. The spread is 3%. An investor bid for 2,000 shares at €13.
+
+@solution
+1. Cumulative demand: 300,000 at €15, 700,000 at €14, 1,300,000 at €13.
+2. At €14 only 700,000 shares are demanded; at €13 the 1,000,000 are covered: the price is €13.
+3. Gross proceeds $= 1{,}000{,}000 \times 13 = €13{,}000{,}000$.
+4. Net proceeds $= 13{,}000{,}000 \times 0.97 = €12{,}610{,}000$.
+5. Fill $= (1{,}000{,}000 - 700{,}000)/600{,}000 = 0.5$, so the investor receives $2{,}000 \times 0.5 = 1{,}000$ shares.
+
+@answer
+Price €13; net proceeds €12.61 million; the investor gets 1,000 shares.
+
+@pitfalls
+- Charging every investor the price they bid: the price is uniform.
+- Taking the price with the most shares bid instead of the highest price that clears the issue.
+- Rationing the bids above the clearing price; only bids at the clearing price are cut back.
+- Forgetting the spread when the question asks for net proceeds.
+`,
+
+  'L1.mechanics': ex`
+@task
+A company going public has a pre-IPO value for its existing shares and wants to raise a given amount **net** of the underwriting fee. You are asked for the gross proceeds, the value after the IPO, the offer price and the number of new shares.
+
+@idea
+Two conditions pin down the offer price $P'$ and the new share count $n' - n$:
+
+- The firm's value rises by the money it actually keeps: $n'P' = V_{pre} + \text{Net}$.
+- Investors pay fair value for what they get: $(n' - n)P' = \text{Gross}$, with $\text{Gross} = \text{Net}/(1 - s)$.
+
+Subtracting gives $nP' = V_{pre} + \text{Net} - \text{Gross} = V_{pre} - s \times \text{Gross}$: the old shareholders bear the fee.
+
+@steps
+1. Gross $=$ Net $/(1 - s)$.
+2. Value after the IPO $= V_{pre} +$ Net.
+3. $P' = (V_{pre} + \text{Net} - \text{Gross})/n$.
+4. New shares $=$ Gross $/P'$.
+
+@example
+25 million pre-IPO shares are valued at €315.125 million. The firm wants €34.875 million net; the fee is 7% of gross proceeds.
+
+@solution
+1. Gross $= 34.875/0.93 = €37.5$ million.
+2. Value after the IPO $= 315.125 + 34.875 = €350$ million.
+3. $P' = (350 - 37.5)/25 = €12.50$.
+4. New shares $= 37.5/12.5 = 3$ million.
+
+@answer
+Offer price €12.50; 3 million new shares; gross proceeds €37.5 million.
+
+@pitfalls
+- Dividing the net amount by the price: investors pay the gross amount.
+- Using the pre-IPO value per share (€12.605) as the offer price; the fee lowers it.
+- Adding the gross instead of the net proceeds to the firm's value.
 `,
 };
