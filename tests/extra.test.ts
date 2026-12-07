@@ -3,6 +3,11 @@ import { test } from 'node:test';
 import * as FD from '../subjects/fd/extra/app';
 import * as FV from '../subjects/fv/extra/app';
 import * as FDH from '../subjects/fd/extra/hedging';
+import * as FIC from '../subjects/fi/extra/core';
+import { MODELS as FI_MODELS } from '../subjects/fi/extra/models';
+import { makeBL, tangency } from '../subjects/fi/extra/models/bl';
+import { makePA } from '../subjects/fi/extra/models/pa';
+import { makeTB } from '../subjects/fi/extra/models/tb';
 import { SUBJECTS } from '../subjects';
 
 type Part = { type?: string; k?: string; ans?: number; correct?: number; options?: unknown[]; opts?: unknown[]; rows?: { ans: string }[] };
@@ -98,4 +103,53 @@ test('extras accept comma and point input within the 2% tolerance', () => {
     assert.ok(!M.isOk(100, 'num', 102.5));
     assert.ok(M.isOk(12.5, 'pct', 0.125));
   }
+});
+
+test('Financial Investments model trainer: every task type gives finite answers and accepts its own shown answer', () => {
+  const keys = FI_MODELS.flatMap(m => m.types.map(t => t.key));
+  assert.equal(new Set(keys).size, keys.length, 'type keys must be unique');
+  for (const m of FI_MODELS) {
+    assert.ok(m.overview.length > 200, m.id + ': overview');
+    for (const t of m.types) {
+      for (let k = 0; k < 300; k++) {
+        const task = t.gen();
+        checkParts(t.key, task.parts);
+        assert.ok(task.sol.length > 0, t.key + ': solution');
+        const html = task.text + task.sol.join('') + task.parts.map(p => p.q).join('');
+        assert.ok(!/NaN|undefined|Infinity|\[object/.test(html), t.key + ': text contains NaN/undefined');
+        for (const p of task.parts) {
+          if (p.k === 'mc') assert.equal(new Set(p.opts).size, p.opts.length, t.key + ': duplicate options');
+          else assert.ok(FIC.isOk(p, FIC.parseNum(FIC.ansStr(p).replace(/[−]/g, '-'))), `${t.key}: shown answer ${FIC.ansStr(p)} for ${p.ans} is rejected`);
+        }
+      }
+    }
+  }
+});
+
+test('Financial Investments model trainer: the models are internally consistent', () => {
+  const near = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) <= eps * Math.max(1, Math.abs(a), Math.abs(b));
+  for (let k = 0; k < 500; k++) {
+    const m = makeBL();
+    // Without a view the market-implied premiums make the market weights optimal.
+    const t0 = tangency(m.RB, m.RS, m.vB, m.vS, m.c);
+    assert.ok(near(t0.w1, m.wB, 1e-7), 'BL prior reproduces the market weights');
+    assert.ok(near(m.RsP, m.QE + m.share * m.D), 'BL posterior spread');
+    assert.ok(m.share > 0 && m.share < 1, 'BL weight on the view');
+    assert.ok(near(m.oB + m.oS, 1), 'BL weights sum to one');
+    const t = makeTB();
+    assert.ok(near(t.SRP ** 2, t.SRM ** 2 + t.IR ** 2, 1e-7), 'TB: SR² = SR_M² + IR²');
+    assert.ok(near(t.wi.reduce((s, x) => s + x, 0) + t.wM, 1), 'TB weights sum to one');
+    const x = makePA();
+    assert.ok(near(x.hed, x.V * (1 + x.alpha + x.rf), 1e-9), 'portable alpha: hedged value is V(1 + α + rf)');
+  }
+});
+
+test('Financial Investments model trainer: comma and point input within the 2% tolerance', () => {
+  assert.equal(FIC.parseNum('1.234,5'), 1234.5);
+  assert.equal(FIC.parseNum('12,5'), 12.5);
+  assert.equal(FIC.parseNum('−0,25'), -0.25);
+  assert.ok(FIC.isOk({ ans: 100, unit: 'x', dp: 2 }, 101.9));
+  assert.ok(!FIC.isOk({ ans: 100, unit: 'x', dp: 2 }, 102.5));
+  assert.ok(FIC.isOk({ ans: 12.5, unit: 'pct', dp: 2 }, 0.125));
+  assert.ok(!FIC.isOk({ ans: 0.000317, unit: 'x', dp: 7 }, 0.0004), 'small values need a small absolute tolerance');
 });
