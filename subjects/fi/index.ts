@@ -115,6 +115,14 @@ const fi: SubjectModule = {
   // Wrong answers on a problem-set question link to the theory page of its lecture.
   theory: THEORY.map(p => ({ ...p, types: [...p.types, ...problemSets.filter(s => s.topic === p.topic).flatMap(s => s.types.map(t => t.key))] })),
   answerNote: 'Enter numbers without units. Percentages may be entered as 8.33 or 0.0833. Weights and ratios are plain decimals. Decimal comma and decimal point both work.',
+  extras: [{
+    key: 'models',
+    label: 'Model trainer',
+    title: 'Model trainer',
+    lede: 'Practise one model at a time: Black-Litterman, Treynor-Black, the Galton method, parametric portfolio policies, portable alpha, performance measures, APT, CAPM variants and SML/CML. Steps at a glance, exam-style tasks with worked solutions.',
+    icon: 'formula',
+    load: () => import('./extra/app'),
+  }],
 };
 
 export default fi;
