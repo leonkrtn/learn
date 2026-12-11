@@ -14,6 +14,8 @@ export type ExtraSpec = {
   /** One line under the heading. */
   lede: string;
   icon: string;
+  /** Opens as a full-screen lightbox over the site (the app fills the window height) instead of inside the page. */
+  fullscreen?: boolean;
   /** Loaded on demand, so the app's content stays out of the other pages. */
   load: () => Promise<ExtraApp>;
 };

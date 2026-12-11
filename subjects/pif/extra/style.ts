@@ -1,6 +1,24 @@
 /** Styles of the VBA trainer inside its shadow root (shared rules in lib/extra.ts): site tokens, VBA-editor layout. */
 export const CSS = String.raw`
-.wrap.vba { max-width: var(--content); container-type: inline-size; }
+.wrap.vba { max-width: none; height: 100%; display: flex; flex-direction: column; container-type: inline-size; }
+.top { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; box-shadow: inset 0 -1px 0 var(--rule); }
+.top .tabs { margin: 0; box-shadow: none; }
+.top .grow { flex: 1; }
+#count { font-size: calc(14px * var(--fs)); font-variant-numeric: tabular-nums; }
+.drop { display: flex; align-items: center; gap: 4px 12px; font-size: calc(14px * var(--fs)); }
+.drop .sep { width: 1px; height: 18px; background: var(--rule-strong); }
+.drop .linkbtn { padding: 6px 2px; }
+details.dmenu { position: relative; margin: 0; }
+details.dmenu > summary { list-style: none; color: var(--muted); font-weight: 500; padding: 6px 2px; width: auto; }
+details.dmenu > summary::-webkit-details-marker { display: none; }
+details.dmenu > summary:hover, details.dmenu[open] > summary { color: var(--accent); }
+.dpop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 20rem; padding: 4px; background: #fff; border-radius: var(--r-lg); box-shadow: var(--shadow-lift, var(--shadow)); display: flex; flex-direction: column; }
+.dpop button { text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: var(--r-sm); font-size: calc(14px * var(--fs)); }
+.dpop button:hover { background: var(--hover); }
+main.scroll { flex: 1; min-height: 0; overflow: auto; padding: 2px 2px 24px; }
+main.scroll > .card { margin: 0 auto; }
+main.split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow: auto; }
+
 code, kbd, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 code { font-size: 0.9em; background: var(--soft); border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 0 4px; overflow-wrap: anywhere; }
 kbd { font-size: calc(11.5px * var(--fs)); color: var(--muted); border: 1px solid var(--rule-strong); border-bottom-width: 2px; border-radius: 3px; padding: 1px 4px; background: #fff; }
@@ -33,6 +51,7 @@ kbd { font-size: calc(11.5px * var(--fs)); color: var(--muted); border: 1px soli
 .cblock .cl.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .cblock .cl.right { background: var(--right-bg); box-shadow: inset 3px 0 0 var(--right); }
 .cblock .cl.wrong { background: var(--wrong-bg); box-shadow: inset 3px 0 0 var(--wrong); }
+pre.file { margin: 6px 0 12px; padding: 8px 14px; background: #fff; border: 1px solid var(--rule); border-radius: var(--r-sm); max-width: 820px; overflow-x: auto; }
 .kw { color: var(--accent-ink); }
 .cm { color: var(--muted); font-style: italic; }
 .st { color: var(--ink-2); }
@@ -71,7 +90,7 @@ input.ans.txt { width: 16rem; text-align: left; font-family: ui-monospace, SFMon
 .rx { padding: 10px 0 0; border-top: 1px solid var(--rule); font-size: calc(14.5px * var(--fs)); }
 
 /* the editor */
-.vbe { margin-top: 12px; overflow: hidden; --lh: calc(20px * var(--fs)); }
+.vbe { margin-top: 0; overflow: hidden; --lh: calc(20px * var(--fs)); }
 .tb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
 .tb button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; font-size: calc(14px * var(--fs)); white-space: nowrap; }
 .tb button:hover:not(:disabled) { background: var(--hover); }
@@ -94,8 +113,14 @@ input.ans.txt { width: 16rem; text-align: left; font-family: ui-monospace, SFMon
 .codewin { height: 440px; }
 .xl { height: 360px; }
 .imm, .loc { height: 190px; }
-@container (min-width: 960px) {
-  .vgrid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: 460px 190px; }
+/* Wide: the task on the left, the editor fills the rest of the window. */
+@container (min-width: 1000px) {
+  main.split { grid-template-columns: minmax(300px, 27%) minmax(0, 1fr); overflow: hidden; }
+  .side { min-height: 0; overflow: auto; max-width: none; padding: 4px 22px 22px; }
+  .side .meta { flex-direction: column; gap: 2px; padding-top: 14px; }
+  .side .cblock, .side .res { max-width: none; }
+  .vbe { margin-top: 0; min-height: 0; display: flex; flex-direction: column; }
+  .vgrid { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) clamp(140px, 26%, 220px); }
   .codewin, .xl, .imm, .loc { height: auto; }
   .codewin, .imm { border-right: 1px solid var(--rule); }
 }

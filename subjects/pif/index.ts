@@ -101,6 +101,7 @@ const pif: SubjectModule = {
     title: 'VBA trainer',
     lede: 'A practice editor in the layout of the Visual Basic Editor: generated code tasks with sheet, Immediate and Locals window, breakpoints and single steps, mixed with knowledge questions across all 13 chapters.',
     icon: 'table',
+    fullscreen: true,
     load: () => import('./extra/app'),
   }],
   answerNote: 'Enter numbers without units. Returns, standard deviations, covariances and ratios as decimals (0.0123); taxes in euros; rates in percent may be entered as 26.5 or 0.265. Decimal comma and decimal point both work.',

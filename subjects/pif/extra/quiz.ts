@@ -5,6 +5,7 @@ import { VBA as VBA_ } from './vba';
 // The interpreter is untyped JavaScript (ported as is).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const VBA: any = VBA_;
+import { CODE_QFAMS } from './quiz-code';
 import { A1, code, distinct, esc, pick, rd, ri, shuffle, vb } from './util';
 
 export type Part =
@@ -23,7 +24,8 @@ export type Quiz = {
   /** HTML shown after checking. */
   explain: string;
 };
-type QFam = { key: string; chapter: string; name: string; level: 1 | 2 | 3; make: () => Quiz };
+/** w: how often the stream draws the family (default 1.5); plain recall less often than reading code. */
+export type QFam = { key: string; chapter: string; name: string; level: 1 | 2 | 3; w?: number; make: () => Quiz };
 
 /* ---------------------------------------------------------------- running generated code */
 type Run = { out: string[]; msgs: string[]; err: { kind: string; num: number; msg: string; line: number | null } | null; env: ReturnType<typeof VBA.makeEnv> };
@@ -269,7 +271,7 @@ const CMDS: [string, string, string][] = [
   ['12', 'Call SolverSolve(UserFinish:=True)', 'solves without showing the result dialog'],
 ];
 
-const factFam = (ch: string): QFam => ({ key: `k${ch}.facts`, chapter: ch, name: 'True or false', level: 1, make() {
+const factFam = (ch: string): QFam => ({ key: `k${ch}.facts`, chapter: ch, name: 'True or false', level: 1, w: 0.6, make() {
   const pool = FACTS.filter(f => f[0] === ch);
   const picked = shuffle([...pool]).slice(0, Math.min(3, pool.length));
   return {
@@ -280,7 +282,7 @@ const factFam = (ch: string): QFam => ({ key: `k${ch}.facts`, chapter: ch, name:
   };
 } });
 
-const whatFam = (ch: string): QFam => ({ key: `k${ch}.what`, chapter: ch, name: 'What does … do?', level: 1, make() {
+const whatFam = (ch: string): QFam => ({ key: `k${ch}.what`, chapter: ch, name: 'What does … do?', level: 1, w: 0.8, make() {
   const pool = CMDS.filter(c => c[0] === ch);
   const [, cmd, mean] = pick(pool);
   const others = shuffle(CMDS.filter(c => c[2] !== mean).sort((a, b) => (a[0] === ch ? 0 : 1) - (b[0] === ch ? 0 : 1)).slice(0, 12)).map(c => esc(c[2]));
@@ -729,7 +731,7 @@ const GAPS: [string, string, string[], string][] = [
   ['12', 'Call SolverAdd(CellRef:="$B$2:$B$3", Relation:=___, FormulaText:="0")   \' >= 0', ['3'], '3 is >=.'],
   ['12', 'Call SolverSolve(UserFinish:=___)   \' no dialog', ['True'], 'True runs through without the result dialog.'],
 ];
-const gapFam = (ch: string): QFam => ({ key: `k${ch}.gap`, chapter: ch, name: 'Fill the gap', level: 1, make() {
+const gapFam = (ch: string): QFam => ({ key: `k${ch}.gap`, chapter: ch, name: 'Fill the gap', level: 1, w: 0.8, make() {
   const [, src, ans, why] = pick(GAPS.filter(g => g[0] === ch));
   return {
     fam: `k${ch}.gap`, chapter: ch, level: 1, title: 'Fill the gap',
@@ -745,6 +747,7 @@ export const QFAMS: QFam[] = [
   ...CHS.filter(ch => CMDS.some(c => c[0] === ch)).map(whatFam),
   ...CHS.filter(ch => GAPS.some(g => g[0] === ch)).map(gapFam),
   kOps, kTypes, kCells, kSet, kFor, kIf, kLoops, kStr, kBounds, kBug, kErr, kByref, kCall, kTax, kSim, kStats, kBin, kCsv, kSolver, kTrap,
+  ...CODE_QFAMS,
 ].sort((a, b) => +a.chapter - +b.chapter);
 
 /* ---------------------------------------------------------------- checking answers */

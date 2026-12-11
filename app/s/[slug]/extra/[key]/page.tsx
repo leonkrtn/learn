@@ -14,6 +14,7 @@ export default async function ExtraPage({ params }: { params: Params }) {
   const { slug, key } = await params;
   const extra = find(slug, key);
   if (!extra) notFound();
+  if (extra.fullscreen) return <ExtraView extraKey={extra.key} />;
   return (
     <div className="page">
       <div className="pagehead"><h1>{extra.title}</h1></div>

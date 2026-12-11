@@ -16,11 +16,11 @@ const VBA: any = VBA_;
 const KEY = 'pif_vba_trainer_v1';
 type Stat = { n: number; ok: number };
 type Store = { tab: 'practice' | 'topics'; off: string[]; stats: Record<string, Stat> };
-type TypeInfo = { key: string; chapter: string; name: string; level: number; kind: 'code' | 'quiz' };
+type TypeInfo = { key: string; chapter: string; name: string; level: number; kind: 'code' | 'quiz'; w: number };
 
 const TYPES: TypeInfo[] = [
-  ...FAMILIES.map(f => ({ key: f.key, chapter: f.chapter, name: f.name, level: f.level, kind: 'code' as const })),
-  ...QFAMS.map(f => ({ key: f.key, chapter: f.chapter, name: f.name, level: f.level, kind: 'quiz' as const })),
+  ...FAMILIES.map(f => ({ key: f.key, chapter: f.chapter, name: f.name, level: f.level, kind: 'code' as const, w: 1 })),
+  ...QFAMS.map(f => ({ key: f.key, chapter: f.chapter, name: f.name, level: f.level, kind: 'quiz' as const, w: f.w ?? 1.5 })),
 ];
 const CH_KEYS = Object.keys(CHAPTERS);
 const MODE_LABEL: Record<CodeTask['mode'], string> = { blank: 'Write it', partial: 'Complete it', fix: 'Find the bug' };
@@ -107,7 +107,7 @@ const SVG = {
 };
 
 export function mount(root: ShadowRoot): () => void {
-  root.innerHTML = `<style>${EXTRA_CSS}${CSS}</style><div class="wrap vba"><nav class="tabs" aria-label="VBA trainer"><button type="button" data-tab="practice">Practice</button><button type="button" data-tab="topics">Topics</button></nav><main id="main"></main><div class="dlgb" id="dlgBack" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="dlg-t" id="dlgT"></div><div class="dlg-b"><div id="dlgIco"></div><div id="dlgMsg"></div></div><div id="dlgX"></div><input id="dlgIn" autocomplete="off"><div id="dlgList"></div><div class="dlg-f" id="dlgBtns"></div></div></div></div>`;
+  root.innerHTML = `<style>${EXTRA_CSS}${CSS}</style><div class="wrap vba"><div class="top"><nav class="tabs" aria-label="VBA trainer"><button type="button" data-tab="practice">Practice</button><button type="button" data-tab="topics">Choose topics</button></nav><span class="grow"></span><span class="muted" id="count"></span><span class="drop" id="drop"></span></div><main id="main"></main><div class="dlgb" id="dlgBack" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="dlg-t" id="dlgT"></div><div class="dlg-b"><div id="dlgIco"></div><div id="dlgMsg"></div></div><div id="dlgX"></div><input id="dlgIn" autocomplete="off"><div id="dlgList"></div><div class="dlg-f" id="dlgBtns"></div></div></div></div>`;
   const $ = (id: string) => root.getElementById(id) as any;
   const main = $('main') as HTMLElement;
 
@@ -136,11 +136,14 @@ export function mount(root: ShadowRoot): () => void {
     const wantCode = session.slot % 4 === 3;
     let pool = on.filter(t => (t.kind === 'code') === wantCode);
     if (!pool.length) pool = on;
-    const tier = session.n < 6 ? 1 : session.n < 16 ? 2 : 3;
+    const tier = session.n < 4 ? 1 : session.n < 10 ? 2 : 3;
     const easy = pool.filter(t => t.level <= tier);
     if (easy.length) pool = easy;
     if (pool.length > 1) pool = pool.filter(t => t.key !== session.last);
-    return pool[Math.floor(Math.random() * pool.length)];
+    const total = pool.reduce((a, t) => a + t.w, 0);
+    let r = Math.random() * total;
+    for (const t of pool) { r -= t.w; if (r < 0) return t; }
+    return pool[pool.length - 1];
   }
   function nextItem() {
     const ty = pickType();
@@ -158,15 +161,31 @@ export function mount(root: ShadowRoot): () => void {
   /* ------------------------------------------------------------ tabs */
   function render() {
     root.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.tab === ST.tab));
-    if (ST.tab === 'topics') { view?.destroy(); view = null; renderTopics(); }
+    if (ST.tab === 'topics') { view?.destroy(); view = null; updTop(); renderTopics(); }
     else if (!item) nextItem();
     else renderPractice();
   }
-  const bar = () => `<div class="bar"><span class="muted">${session.n ? `${session.n} answered · ${session.right} right` : 'Three questions, then a code task. Everything is generated anew each time.'}</span><span class="grow"></span><button type="button" class="linkbtn" data-act="skip">Skip</button></div>`;
+  let dropped: { keys: string[]; what: string } | null = null;
+  function updTop() {
+    $('count').textContent = ST.tab !== 'practice' ? '' : session.n ? `${session.n} answered · ${session.right} right` : 'Three questions, then a code task';
+    const d = $('drop') as HTMLElement;
+    if (ST.tab !== 'practice') { d.innerHTML = ''; return; }
+    const cur = item ? (item.kind === 'quiz' ? item.q.fam : item.t.fam) : '';
+    const ch = item ? (item.kind === 'quiz' ? item.q.chapter : item.t.chapter) : '';
+    d.innerHTML = (dropped ? `<span class="muted">Removed ${esc(dropped.what)}.</span><button type="button" class="linkbtn" data-act="undo">Undo</button><span class="sep"></span>` : '') +
+      (item ? `<details class="dmenu"><summary>Practised enough?</summary><div class="dpop"><button type="button" data-act="dropType">Stop practising “${esc(TYPES.find(t => t.key === cur)?.name || '')}”</button><button type="button" data-act="dropChapter">Stop practising chapter ${ch}: ${esc(CHAPTERS[ch])}</button><button type="button" data-act="topics">Choose topics …</button></div></details>` : '') +
+      '<button type="button" class="linkbtn" data-act="skip">Skip</button>';
+  }
+  function drop(keys: string[], what: string) {
+    const s = off(); keys.forEach(k => s.add(k)); ST.off = [...s]; save();
+    dropped = { keys, what };
+    leaveCode(); nextItem();
+  }
 
   function renderPractice() {
     view?.destroy(); view = null;
-    if (!item) { main.innerHTML = `<div class="card"><p>No question type is selected.</p><button type="button" class="btn" data-act="topics">Choose topics</button></div>`; return; }
+    updTop();
+    if (!item) { main.className = 'scroll'; main.innerHTML = `<div class="card"><p>No question type is selected.</p><button type="button" class="btn" data-act="topics">Choose topics</button></div>`; return; }
     if (item.kind === 'quiz') renderQuiz(item);
     else view = codeView(item);
   }
@@ -183,7 +202,8 @@ export function mount(root: ShadowRoot): () => void {
       if (p.k === 'line') return `<div class="qpart" data-i="${i}"><div class="plab">${p.label}</div><div class="muted" id="lineSel">Click the line in the code above.</div><div class="corr" id="corr${i}"></div></div>`;
       return `<div class="qpart inl" data-i="${i}">${p.label ? `<label class="plab" for="qi${i}">${p.label}</label>` : ''}<input id="qi${i}" class="${p.k === 'num' ? 'num' : 'ans txt'}" ${p.k === 'num' ? 'inputmode="decimal"' : ''} autocomplete="off" spellcheck="false" aria-label="${p.label || 'Answer'}"><div class="corr" id="corr${i}"></div></div>`;
     };
-    main.innerHTML = bar() + `<section class="card quiz"><div class="meta"><span>${esc(CHAPTERS[q.chapter])}</span><span>Knowledge check</span></div><h2>${esc(q.title)}</h2><div class="prompt">${q.prompt}</div>${q.src ? codeBlock(q.src, hasLine) : ''}<div class="parts">${q.parts.map(part).join('')}</div><div class="actions"><button type="button" class="btn" data-act="qcheck" id="qBtn">Check</button><span class="muted keyhint">Enter</span></div><div id="qExp" aria-live="polite"></div></section>`;
+    main.className = 'scroll';
+    main.innerHTML = `<section class="card quiz"><div class="meta"><span>${esc(CHAPTERS[q.chapter])}</span><span>Knowledge check</span></div><h2>${esc(q.title)}</h2><div class="prompt">${q.prompt}</div>${q.src ? codeBlock(q.src, hasLine) : ''}<div class="parts">${q.parts.map(part).join('')}</div><div class="actions"><button type="button" class="btn" data-act="qcheck" id="qBtn">Check</button><span class="muted keyhint">Enter</span></div><div id="qExp" aria-live="polite"></div></section>`;
     (root.querySelector('.quiz input') as HTMLInputElement | null)?.focus();
   }
   function quizCheck(it: QItem) {
@@ -209,7 +229,7 @@ export function mount(root: ShadowRoot): () => void {
       } else if (p.k === 'line') {
         ok = it.sel[i] === p.correct;
         root.querySelectorAll('.cblock .cl').forEach((b, j) => { b.classList.remove('sel'); if (j + 1 === p.correct) b.classList.add('right'); else if (j + 1 === it.sel[i]) b.classList.add('wrong'); });
-        if (!ok) corr.textContent = 'The mistake is in line ' + p.correct + '.';
+        if (!ok) corr.textContent = (p.label.startsWith('Before') ? 'It belongs before line ' : 'The mistake is in line ') + p.correct + '.';
       }
       if (!ok) all = false;
     });
@@ -217,7 +237,7 @@ export function mount(root: ShadowRoot): () => void {
     record(q.fam, all);
     $('qExp').innerHTML = `<div class="verdict ${all ? 'ok' : 'no'}">${all ? 'Right.' : 'Not quite.'}</div><div class="expl">${q.explain}</div>`;
     $('qBtn').textContent = 'Next';
-    const b = root.querySelector('.bar .muted'); if (b) b.textContent = `${session.n} answered · ${session.right} right`;
+    updTop();
     $('qBtn').focus();
   }
 
@@ -280,7 +300,8 @@ export function mount(root: ShadowRoot): () => void {
   /* ------------------------------------------------------------ code tasks */
   function codeView(it: CItem) {
     const t = it.t;
-    main.innerHTML = bar() + `<section class="card task"><div class="meta"><span>${esc(CHAPTERS[t.chapter])}</span><span>${MODE_LABEL[t.mode]}</span></div><h2>${esc(t.title)}</h2><div class="prompt">${t.text}</div><p class="note">${MODE_NOTE[t.mode]} Run with F5, step with F8, check with <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</p>
+    main.className = 'split';
+    main.innerHTML = `<section class="card task side"><div class="meta"><span>${esc(CHAPTERS[t.chapter])}</span><span>${MODE_LABEL[t.mode]}</span></div><h2>${esc(t.title)}</h2><div class="prompt">${t.text}</div><p class="note">${MODE_NOTE[t.mode]} Run with F5, step with F8, check with <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</p>
 <div class="tbtns"><button type="button" class="btn ghost sm" id="bHint">Hint 1</button><button type="button" class="linkbtn" id="bStart">Back to the start code</button><button type="button" class="linkbtn" id="bNew">Same task, new data</button></div>
 <div id="hints"></div><div class="solbox" id="solBox" hidden></div><div id="result" aria-live="polite"></div></section>
 <section class="vbe surface" aria-label="VBA editor">
@@ -737,9 +758,10 @@ export function mount(root: ShadowRoot): () => void {
 
   /* ------------------------------------------------------------ topics */
   function renderTopics() {
+    main.className = 'scroll';
     const dis = off();
     const pct = (k: string) => { const s = ST.stats[k]; return s && s.n ? `${s.ok} of ${s.n}` : ''; };
-    main.innerHTML = `<section class="card topics"><p class="muted">Choose chapters and question types. The practice stream mixes three knowledge questions with one code task and starts each session with the easier types.</p><div class="tbtns"><button type="button" class="linkbtn" data-act="all">Select all</button><button type="button" class="linkbtn" data-act="none">Clear all</button><button type="button" class="linkbtn" data-act="onlycode">Only code tasks</button><button type="button" class="linkbtn" data-act="onlyquiz">Only knowledge questions</button></div>` +
+    main.innerHTML = `<section class="card topics"><p class="muted">Untick whatever you do not want to practise any more, a single type or a whole chapter. The stream mixes three knowledge questions with one code task and starts each session with the easier types.</p><div class="tbtns"><button type="button" class="linkbtn" data-act="all">Select all</button><button type="button" class="linkbtn" data-act="none">Clear all</button><button type="button" class="linkbtn" data-act="onlycode">Only code tasks</button><button type="button" class="linkbtn" data-act="onlyquiz">Only knowledge questions</button></div>` +
       CH_KEYS.map(ch => {
         const ts = TYPES.filter(t => t.chapter === ch);
         const n = ts.filter(t => !dis.has(t.key)).length;
@@ -755,8 +777,11 @@ export function mount(root: ShadowRoot): () => void {
     const tab = el.closest('nav.tabs button') as HTMLElement | null;
     if (tab) { ST.tab = tab.dataset.tab as Store['tab']; save(); render(); return; }
     const act = (el.closest('[data-act]') as HTMLElement | null)?.dataset.act;
-    if (act === 'skip') { leaveCode(); nextItem(); return; }
-    if (act === 'next') { nextItem(); return; }
+    if (act === 'skip') { dropped = null; leaveCode(); nextItem(); return; }
+    if (act === 'dropType' && item) { const k = item.kind === 'quiz' ? item.q.fam : item.t.fam; drop([k], '“' + (TYPES.find(t => t.key === k)?.name || k) + '”'); return; }
+    if (act === 'dropChapter' && item) { const ch = item.kind === 'quiz' ? item.q.chapter : item.t.chapter; drop(TYPES.filter(t => t.chapter === ch).map(t => t.key), 'chapter ' + ch); return; }
+    if (act === 'undo' && dropped) { const s = off(); dropped.keys.forEach(k => s.delete(k)); ST.off = [...s]; save(); dropped = null; updTop(); return; }
+    if (act === 'next') { dropped = null; nextItem(); return; }
     if (act === 'topics') { ST.tab = 'topics'; save(); render(); return; }
     if (act === 'qcheck' && item?.kind === 'quiz') { quizCheck(item); return; }
     if (act === 'all') return setOff([]);
