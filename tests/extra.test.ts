@@ -153,3 +153,46 @@ test('Financial Investments model trainer: comma and point input within the 2% t
   assert.ok(FIC.isOk({ ans: 12.5, unit: 'pct', dp: 2 }, 0.125));
   assert.ok(!FIC.isOk({ ans: 0.000317, unit: 'x', dp: 7 }, 0.0004), 'small values need a small absolute tolerance');
 });
+
+test('Financial Derivatives exam prep: every group family gives finite answers and valid choices', async () => {
+  const P = await import('../subjects/fd/extra/prep-cases');
+  for (const f of P.FAMILIES) {
+    for (let k = 0; k < 300; k++) {
+      const c = f.gen();
+      assert.equal(c.fam, f.id);
+      assert.ok(c.qs.length >= 4, f.id + ': too few questions');
+      c.qs.forEach((q, i) => {
+        assert.ok(q.subs.length > 0, `${f.id} question ${i + 1}: no answers`);
+        for (const s of q.subs) {
+          if (s.k === 'num') assert.ok(Number.isFinite(s.ans), `${f.id} question ${i + 1}: ${s.label} = ${s.ans}`);
+          else {
+            assert.ok(s.correct >= 0 && s.correct < s.opts.length, `${f.id} question ${i + 1}: correct option`);
+            assert.equal(new Set(s.opts).size, s.opts.length, `${f.id} question ${i + 1}: duplicate options ${s.opts.join(' | ')}`);
+          }
+        }
+        assert.ok(!/NaN|undefined|Infinity/.test(c.intro + q.text + q.sol + (q.fig || '')), `${f.id} question ${i + 1}: bad number in the text`);
+      });
+    }
+  }
+  const mock = P.mockExam();
+  assert.deepEqual(mock.map(c => P.FAMILIES.find(f => f.id === c.fam)!.area), ['fwd', 'opt', 'tree', 'struct']);
+});
+
+test('Financial Derivatives exam prep: the models reproduce the sample exam’s solutions', async () => {
+  const { divNodeModel, fwdBookModel } = await import('../subjects/fd/generators');
+  const { structBinModel } = await import('../subjects/fd/extra/prep-cases');
+  // Group III: BMW at 70, 35%, dividend 5 in 6 months, r = 4%, at-the-money calls over one year.
+  const t = divNodeModel({ S: 70, X: 70, sig: 0.35, r: 0.04, D: 5, dt: 0.5 });
+  assert.ok(Math.abs(t.E0 - 8.47) < 0.01 && Math.abs(t.A0 - 9.22) < 0.01 && Math.abs(t.dA0 - 0.56) < 0.005 && t.ex[0] && !t.ex[1]);
+  // Group I: copper at 8, r = 4%, 5 long at 6 (3 months) worth 7.9, 7 long and 4 short at 7 (5 months).
+  const b = fwdBookModel({ S: 8, r: 0.04, n1: 5, T1: 0.25, K1: 6, V1: 7.9, n2: 7, K2: 7, n3: 4, K3: 7, T2: 5 / 12 });
+  assert.ok(Math.abs(b.F1 - 7.596) < 0.001 && Math.abs(b.y - 0.2473) < 0.0005 && Math.abs(b.F2 - 7.34) < 0.005 && Math.abs(b.V - 8.9) < 0.01 && Math.abs(b.be - 6.45) < 0.02);
+  // Group IV: Galp at 10, 50%, r = 4%, two weekly steps, pays 1050 − 1000k|R|, 5% margin, 1 million units, rises twice.
+  const s = structBinModel({ kind: 'shortStraddle', weekly: true, S0: 10, sig: 0.5, r: 0.04, mar: 0.05, units: 1, A: 1050, path: 'uu' });
+  const near = (a: number, x: number, tol: number, what: string) => assert.ok(Math.abs(a - x) < tol, `${what}: ${a} vs ${x}`);
+  // The handwritten solution rounds u to 1.072 and the nodes to 10.72 and 11.5, so it lands within about 1% of the exact
+  // values; today's delta (a difference of two nearly equal option deltas) moves more: 7.33 there, 6.50 exact.
+  near(s.ct.V[0][0], 0.356, 0.003, 'call'); near(s.pt.V[0][0], 0.341, 0.003, 'put'); near(s.k, 1.41, 0.015, 'k');
+  near(s.Pi(0, 0), -950, 0.01, 'position today'); near(s.dPi(0, 0), -s.k * 100 * (s.pt.delta[0][0] + s.ct.delta[0][0]) * -1, 1e-9, 'delta today');
+  near(s.dPi(1, 0), 141, 1.5, 'delta up'); near(s.Pi(1, 0), -946.1, 0.5, 'position up'); near(s.H2, -952.5, 1.5, 'hedged value week 2');
+});

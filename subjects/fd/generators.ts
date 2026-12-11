@@ -1,7 +1,7 @@
 // Financial Derivatives: procedural generators for option bounds and parity, trading strategies, the binomial model,
 // Black-Scholes and the lognormal model, structured products, and forwards, futures and swaps.
 // Conventions: continuous compounding (discount factor e^(−rT)), days/365, months/12, 252 trading days a year.
-import { C, K, N, P, Q, calc, chance, chooseParts, eur, fmtNum, p_, pick, rint, roundTo, rstep, shuffle, table, tn, tp, tq, withCalc, type Item } from '@/lib/engine/gen-helpers';
+import { C, K, N, P, Q, calc, chance, chooseParts, eur, fmtNum, p_, pick, rint, roundTo, rstep, shuffle, table, tn, tp, tq, ul, withCalc, type Item } from '@/lib/engine/gen-helpers';
 import { mcText } from '@/lib/engine/mc';
 import type { Part, Question } from '@/lib/engine/types';
 
@@ -719,6 +719,75 @@ export function L3_dividendTree(): Question {
   return { ...withCalc(Q('L3.dividendTree', 3, html, parts), kk.steps), solution: sol };
 }
 
+/** Two-step tree on the share price itself with a cash dividend paid at the end of the first step: the dividend is
+ *  subtracted at the node, so the tree does not recombine afterwards (four final nodes). European and American calls,
+ *  deltas at every node, and the replicating portfolio of the American call. The method of the sample exam. */
+export function divNodeModel(o: { S: number; X: number; sig: number; r: number; D: number; dt: number }) {
+  const { S, X, sig, r, D, dt } = o;
+  const u = Math.exp(sig * Math.sqrt(dt)), d = 1 / u, g = Math.exp(r * dt), disc = 1 / g, pi = (g - d) / (u - d);
+  const S1 = [S * u, S * d], Sx = S1.map(s => s - D);
+  const S2 = Sx.map(s => [s * u, s * d]);
+  const C2 = S2.map(a => a.map(s => Math.max(s - X, 0)));
+  const E1 = C2.map(a => disc * (pi * a[0] + (1 - pi) * a[1]));
+  const dE1 = C2.map((a, i) => (a[0] - a[1]) / (S2[i][0] - S2[i][1]));
+  const E0 = disc * (pi * E1[0] + (1 - pi) * E1[1]), dE0 = (E1[0] - E1[1]) / (S1[0] - S1[1]);
+  const exV = S1.map(s => Math.max(s - X, 0));
+  const ex = exV.map((v, i) => v > E1[i] + 1e-9);
+  const A1 = E1.map((v, i) => (ex[i] ? exV[i] : v)), dA1 = dE1.map((v, i) => (ex[i] ? 1 : v));
+  const A0alive = disc * (pi * A1[0] + (1 - pi) * A1[1]), A0 = Math.max(A0alive, S - X);
+  const dA0 = (A1[0] - A1[1]) / (S1[0] - S1[1]), B = dA0 * S - A0;
+  return { ...o, u, d, g, disc, pi, S1, Sx, S2, C2, E1, dE1, E0, dE0, exV, ex, A1, dA1, A0alive, A0, dA0, B };
+}
+
+export function divNodeDraw() {
+  for (;;) {
+    const S = rstep(40, 120, 5), X = chance(0.6) ? S : strikeNear(S, 0.92, 1.1), sig = rstep(0.2, 0.45, 0.05), r = rstep(0.02, 0.06, 0.01);
+    const dtm = pick([3, 6]), D = rstep(1, Math.max(1.5, S * 0.08), 0.5), m = divNodeModel({ S, X, sig, r, D, dt: dtm / 12 });
+    if (m.E0 < 0.2 || m.S2[1][1] <= 0 || m.A0alive < m.S - m.X) continue;
+    if (chance(0.7) && !m.ex[0]) continue;
+    return { ...m, dtm };
+  }
+}
+
+export function L3_divNode(): Question {
+  const m = divNodeDraw(), mo = (k: number) => months(k * m.dtm / 12);
+  const html = p_(`A share trades at ${e2(m.S)} and has a volatility of ${pp(m.sig, 0)} (standard deviation of annual returns, continuous compounding). The company will pay a dividend of ${e2(m.D)} per share in ${mo(1)}. The risk-free rate is ${pp(m.r, 0)}. ${CONT}`) +
+    p_(`Draw a binomial tree for the share over ${mo(2)} with ${mo(1)} steps (u = e<sup>σ√Δt</sup>, d = 1/u). At the dividend date the price moves up or down first and the dividend is then subtracted at the node, so the tree does not recombine afterwards. Consider calls on one share with strike ${e2(m.X)} maturing in ${mo(2)}; the American call may be exercised just before the dividend.`);
+  const exOpts = ['Only at the up node, just before the dividend', 'Only at the down node, just before the dividend', 'At both nodes', 'At neither node: keep it alive'];
+  const exIdx = m.ex[0] && m.ex[1] ? 2 : m.ex[0] ? 0 : m.ex[1] ? 1 : 3;
+  const parts = chooseParts([
+    { part: [N('What is the share price after an up move, the dividend and a down move?', m.S2[0][1], 'eur', { key: 'Sud' }), N('And after a down move, the dividend and an up move?', m.S2[1][0], 'eur', { key: 'Sdu' })], w: 0.5 },
+    { part: N('What is the delta of the European call at the up node?', m.dE1[0], 'n', { key: 'deu' }), w: 0.5 },
+    { part: N('What is the value of the European call today?', m.E0, 'eur', { key: 'euc' }), must: true },
+    { part: C('Where is it optimal to exercise the American call early?', exOpts, exIdx, 'ex'), w: 0.6 },
+    { part: N('What is the value of the American call today?', m.A0, 'eur', { key: 'amc' }), must: true },
+    { part: N('What is the delta of the American call today?', m.dA0, 'n', { key: 'dam' }), w: 0.6 },
+    { part: N('To replicate the American call today you buy delta shares. How much do you borrow?', m.B, 'eur', { key: 'B' }), w: 0.5 },
+  ], 4, 7);
+  const sol = p_(`u = ${f4(m.u)}, d = ${f4(m.d)}, π = ${f4(m.pi)}. After ${mo(1)}: ${f2(m.S1[0])} and ${f2(m.S1[1])} before the dividend, ${f2(m.Sx[0])} and ${f2(m.Sx[1])} after it. Final prices ${m.S2.flat().map(f2).join(', ')}.`) +
+    p_(`European call: ${e2(m.E1[0])} at the up node (delta ${f4(m.dE1[0])}), ${e2(m.E1[1])} at the down node, ${e2(m.E0)} today (delta ${f4(m.dE0)}). American call: exercising just before the dividend pays ${f2(m.exV[0])} at the up node and ${f2(m.exV[1])} at the down node; value today ${e2(m.A0)}, delta ${f4(m.dA0)}. Replication: buy ${f4(m.dA0)} shares and borrow ${e2(m.B)}.`);
+  const k = calc(), pi = m.pi, disc = m.disc, sq = m.sig * Math.sqrt(m.dt);
+  const pay = (s: number) => `\\max(${tn(s, 4)} - ${tn(m.X)}, 0)`;
+  k.s(`**Up and down factors:** $\\sigma\\sqrt{\\Delta t} = ${tn(m.sig, 4)} \\times \\sqrt{${tn(m.dt, 6)}} = ${tn(sq, 6)}$, so $u = e^{${tn(sq, 6)}} = ${tn(m.u, 6)}$ and $d = 1/u = ${tn(m.d, 6)}$.`);
+  k.s(`**Risk-neutral probability:** $e^{r\\Delta t} = e^{${tn(m.r, 4)} \\times ${tn(m.dt, 6)}} = ${tn(m.g, 6)}$, so $\\pi = \\frac{${tn(m.g, 6)} - ${tn(m.d, 6)}}{${tn(m.u, 6)} - ${tn(m.d, 6)}} = ${tn(pi, 6)}$ and $1 - \\pi = ${tn(1 - pi, 6)}$; the discount factor per step is $e^{-r\\Delta t} = ${tn(disc, 6)}$.`);
+  k.s(`**Share price at the dividend date, before the dividend:** $S_u = ${tn(m.S)} \\times ${tn(m.u, 6)} = ${tn(m.S1[0], 4)}$ and $S_d = ${tn(m.S)} \\times ${tn(m.d, 6)} = ${tn(m.S1[1], 4)}$.`);
+  k.s(`**After the dividend:** $${tn(m.S1[0], 4)} - ${tn(m.D)} = ${tn(m.Sx[0], 4)}$ and $${tn(m.S1[1], 4)} - ${tn(m.D)} = ${tn(m.Sx[1], 4)}$.`);
+  k.r(`**Up, dividend, down:** $S_{ud} = ${tn(m.Sx[0], 4)} \\times ${tn(m.d, 6)} = ${tn(m.S2[0][1], 4)}$ (and $S_{uu} = ${tn(m.Sx[0], 4)} \\times ${tn(m.u, 6)} = ${tn(m.S2[0][0], 4)}$).`, 'Sud', m.S2[0][1]);
+  k.r(`**Down, dividend, up:** $S_{du} = ${tn(m.Sx[1], 4)} \\times ${tn(m.u, 6)} = ${tn(m.S2[1][0], 4)}$ (and $S_{dd} = ${tn(m.Sx[1], 4)} \\times ${tn(m.d, 6)} = ${tn(m.S2[1][1], 4)}$). $S_{ud} \\neq S_{du}$: the tree does not recombine.`, 'Sdu', m.S2[1][0]);
+  k.s(`**Call payoffs at maturity:** $c_{uu} = ${pay(m.S2[0][0])} = ${tn(m.C2[0][0], 4)}$, $c_{ud} = ${pay(m.S2[0][1])} = ${tn(m.C2[0][1], 4)}$, $c_{du} = ${pay(m.S2[1][0])} = ${tn(m.C2[1][0], 4)}$, $c_{dd} = ${pay(m.S2[1][1])} = ${tn(m.C2[1][1], 4)}$.`);
+  k.s(`**European call, up node:** $c_u = e^{-r\\Delta t}[\\pi c_{uu} + (1 - \\pi)c_{ud}] = ${bwd(disc, pi, m.C2[0][0], m.C2[0][1])}$.`);
+  k.r(`**Delta at the up node:** $\\Delta_u = \\frac{c_{uu} - c_{ud}}{S_{uu} - S_{ud}} = \\frac{${tn(m.C2[0][0], 4)} - ${tn(m.C2[0][1], 4)}}{${tn(m.S2[0][0], 4)} - ${tn(m.S2[0][1], 4)}} = ${tn(m.dE1[0], 6)}$.`, 'deu', m.dE1[0]);
+  k.s(`**European call, down node:** $c_d = ${bwd(disc, pi, m.C2[1][0], m.C2[1][1])}$, delta $\\Delta_d = \\frac{${tn(m.C2[1][0], 4)} - ${tn(m.C2[1][1], 4)}}{${tn(m.S2[1][0], 4)} - ${tn(m.S2[1][1], 4)}} = ${tn(m.dE1[1], 6)}$.`);
+  k.r(`**European call today:** $c = ${bwd(disc, pi, m.E1[0], m.E1[1])}$; delta today $\\frac{${tn(m.E1[0], 4)} - ${tn(m.E1[1], 4)}}{${tn(m.S1[0], 4)} - ${tn(m.S1[1], 4)}} = ${tn(m.dE0, 6)}$ (prices before the dividend: the shareholder receives it).`, 'euc', m.E0);
+  const node = (i: number) => `exercising just before the dividend pays $${pay(m.S1[i])} = ${tn(m.exV[i], 4)}$, keeping it alive is worth ${tn(m.E1[i], 4)}, so ${m.ex[i] ? `exercise (value ${tn(m.A1[i], 4)}, delta 1)` : `keep it alive (value ${tn(m.A1[i], 4)})`}`;
+  k.s(`**American call, up node:** ${node(0)}.`);
+  k.r(`**American call, down node:** ${node(1)}. Early exercise: ${exOpts[exIdx].toLowerCase()}.`, 'ex');
+  k.r(`**American call today:** keep it alive: $${bwd(disc, pi, m.A1[0], m.A1[1])}$; exercising now gives $\\max(${tn(m.S)} - ${tn(m.X)}, 0) = ${tn(Math.max(m.S - m.X, 0), 4)}$, so the value is ${tn(m.A0, 4)}.`, 'amc', m.A0);
+  k.r(`**Delta of the American call today:** $\\Delta = \\frac{C_u - C_d}{S_u - S_d} = \\frac{${tn(m.A1[0], 4)} - ${tn(m.A1[1], 4)}}{${tn(m.S1[0], 4)} - ${tn(m.S1[1], 4)}} = ${tn(m.dA0, 6)}$.`, 'dam', m.dA0);
+  k.r(`**Replicating portfolio:** buy $\\Delta = ${tn(m.dA0, 4)}$ shares for $${tn(m.dA0, 4)} \\times ${tn(m.S)} = ${tn(m.dA0 * m.S, 4)}$ and borrow the difference to the option value: $B = \\Delta S - C = ${tn(m.dA0 * m.S, 4)} - ${tn(m.A0, 4)} = ${tn(m.B, 4)}$. Check: $B = e^{-r\\Delta t}(\\Delta S_u - C_u) = ${tn(disc, 6)} \\times (${tn(m.dA0 * m.S1[0], 4)} - ${tn(m.A1[0], 4)}) = ${tn(disc * (m.dA0 * m.S1[0] - m.A1[0]), 4)}$.`, 'B', m.B);
+  return { ...withCalc(Q('L3.divNode', 3, html, parts), k.steps), solution: sol };
+}
+
 /** Tree for an index with a continuous dividend yield (problem set 1, exercise 5). */
 export function L3_yield(): Question {
   for (;;) {
@@ -1114,6 +1183,78 @@ export function L6_value(): Question {
   kk.r(`**Value of the long forward:** $f = (F_0 - K)e^{-rT} = (${tn(F0, 4)} - ${tn(K)}) \\times ${tn(Math.exp(-r * T), 6)} = ${tq(F0 - K, 4)} \\times ${tn(Math.exp(-r * T), 6)} = ${tn(f, 4)}$.`, 'f', f);
   kk.r(`**Short side:** the short forward has the opposite value, $-f = ${tn(-f, 4)}$.`, 'short', -f);
   return { ...withCalc(Q('L6.value', 6, html, parts), kk.steps), solution: sol };
+}
+
+/** A book of forward contracts on one asset: position A (long, delivery T1) with its market value, positions B (long)
+ *  and C (short) for delivery T2. The value of A gives the forward price for T1, hence the carry yield y in
+ *  F = S e^((r − y)T), hence the forward price for T2 and the value of the whole book. */
+export function fwdBookModel(o: { S: number; r: number; n1: number; T1: number; K1: number; V1: number; n2: number; K2: number; n3: number; K3: number; T2: number }) {
+  const { S, r, n1, T1, K1, V1, n2, K2, n3, K3, T2 } = o;
+  const F1 = K1 + V1 * Math.exp(r * T1) / n1, y = r - Math.log(F1 / S) / T1, F2 = S * Math.exp((r - y) * T2);
+  const dT2 = Math.exp(-r * T2), VB = n2 * (F2 - K2) * dT2, VC = -n3 * (F2 - K3) * dT2, V = V1 + VB + VC;
+  const tau = T2 - T1, net = n2 - n3, a = n1 + net * Math.exp(-y * tau), b = -n1 * K1 - (n2 * K2 - n3 * K3) * Math.exp(-r * tau);
+  return { ...o, F1, y, F2, dT2, VB, VC, V, tau, net, a, b, be: -b / a, h1: -n1, h2: -net };
+}
+
+const BOOK_ASSETS = [
+  { name: 'copper', unit: 'ton', yName: 'net convenience yield', lo: 4, hi: 12, step: 0.5, ylo: -0.04, yhi: 0.3 },
+  { name: 'aluminium', unit: 'ton', yName: 'net convenience yield', lo: 1.5, hi: 3, step: 0.1, ylo: -0.04, yhi: 0.25 },
+  { name: 'crude oil', unit: 'barrel', yName: 'net convenience yield', lo: 50, hi: 110, step: 1, ylo: -0.05, yhi: 0.25 },
+  { name: 'coffee', unit: 'bag', yName: 'net convenience yield', lo: 120, hi: 300, step: 5, ylo: -0.05, yhi: 0.2 },
+  { name: 'a stock index', unit: 'index unit (€1 per point)', yName: 'dividend yield', lo: 2000, hi: 5000, step: 50, ylo: 0.01, yhi: 0.05 },
+];
+
+export function fwdBookDraw() {
+  for (;;) {
+    const A = pick(BOOK_ASSETS), S = rstep(A.lo, A.hi, A.step), r = rstep(0.02, 0.06, 0.005), yT = rstep(A.ylo, A.yhi, 0.005);
+    const m1 = pick([2, 3, 4]), T1 = m1 / 12, age1 = rint(1, 3), m2 = m1 + rint(1, 3), T2 = m2 / 12, age2 = rint(1, 2);
+    const grid = A.step, n1 = rint(2, 10), n2 = rint(2, 10), n3 = rint(1, 8), same = chance(0.5);
+    const K1 = roundTo(S * rstep(0.75, 1.15, 0.01), grid), K2 = roundTo(S * rstep(0.8, 1.15, 0.01), grid), K3 = same ? K2 : roundTo(S * rstep(0.8, 1.15, 0.01), grid);
+    if (n2 === n3 || (!same && K3 === K2) || K1 === roundTo(S, grid)) continue;
+    const vg = S > 1000 ? 1 : 0.01, V1 = roundTo(n1 * (S * Math.exp((r - yT) * T1) - K1) * Math.exp(-r * T1), vg);
+    if (Math.abs(V1) < 10 * vg) continue;
+    const m = fwdBookModel({ S, r, n1, T1, K1, V1, n2, K2, n3, K3, T2 });
+    if (Math.abs(m.a) < 1 || m.be <= 0 || m.be > 3 * S) continue;
+    return { ...m, A, m1, m2, age1, age2, same, vg };
+  }
+}
+
+export function L6_book(): Question {
+  const m = fwdBookDraw(), A = m.A, money = (x: number) => (m.vg === 1 ? eur(x, 0) : e2(x));
+  const html = p_(`A trader holds the following forward contracts on ${A.name} (each contract on one ${A.unit}):`) +
+    ul([
+      `${m.n1} long positions for delivery in ${months(m.T1)} with a delivery price of ${money(m.K1)}, opened ${months(m.age1 / 12)} ago. The current market value of this position is ${money(m.V1)}.`,
+      `${m.n2} long positions for delivery in ${months(m.T2)} with a delivery price of ${money(m.K2)}, opened ${months(m.age2 / 12)} ago.`,
+      m.same ? `${m.n3} short positions for delivery in ${months(m.T2)}, opened on the same day as the previous position.` : `${m.n3} short positions for delivery in ${months(m.T2)} with a delivery price of ${money(m.K3)}.`,
+    ]) +
+    p_(`${A.name === 'a stock index' ? 'The index stands' : `The spot price of ${A.name} is`} ${money(m.S)}${A.name === 'a stock index' ? '' : ` per ${A.unit}`}. The ${A.yName} is constant and the risk-free rate is ${pp(m.r)}. ${CONT}`);
+  const trendOpts = ['It has risen', 'It has fallen', 'It has not changed'], trend = m.F1 > m.K1 ? 0 : 1;
+  const parts = chooseParts([
+    { part: C(`Since the first position was opened, what has happened to the forward price for delivery on its date?`, trendOpts, trend, 'trend'), w: 0.4 },
+    { part: N(`What is the forward price today for delivery in ${months(m.T1)}?`, m.F1, 'eur', { key: 'F1' }), must: true },
+    { part: N(`What is the ${A.yName}?`, m.y * 100, 'pct', { key: 'y', abs: 0.1 }), must: true },
+    { part: N(`What is the forward price today for delivery in ${months(m.T2)}?`, m.F2, 'eur', { key: 'F2' }), w: 0.8 },
+    { part: N('What is the market value of the whole book?', m.V, 'eur', { key: 'V' }), w: 0.8 },
+    { part: [N(`The value of the book in ${months(m.T1)} is a straight line in the spot price then. What is its slope?`, m.a, 'n', { key: 'a' }), N('At which spot price is the book then worth zero?', m.be, 'eur', { key: 'be' })], w: 0.6 },
+    { part: [N(`How many forward contracts for delivery in ${months(m.T1)} must the trader add today to remove the price risk (positive = long, negative = short)?`, m.h1, 'n', { key: 'h1' }), N(`And for delivery in ${months(m.T2)}?`, m.h2, 'n', { key: 'h2' })], w: 0.5 },
+    { part: N('After this hedge, what annual return (continuous) should the book earn?', m.r * 100, 'pct', { key: 'ret', abs: 0.05 }), w: 0.3 },
+  ], 4, 8);
+  const sol = p_(`F(${months(m.T1)}) = K + V e<sup>rT</sup>/n = ${f4(m.F1)}; ${A.yName} y = r − ln(F/S)/T = ${pp(m.y)}; F(${months(m.T2)}) = S e<sup>(r − y)T</sup> = ${f4(m.F2)}. Book: ${f2(m.V1)} + ${f2(m.VB)} ${m.VC < 0 ? '−' : '+'} ${f2(Math.abs(m.VC))} = ${money(m.V)}. In ${months(m.T1)}: value = ${f4(m.a)} S − ${f2(-m.b)}, zero at S = ${f2(m.be)}. Hedge: ${m.h1} contracts for ${months(m.T1)} and ${m.h2} for ${months(m.T2)}; the hedged book earns the risk-free rate.`);
+  const k = calc(), e1 = Math.exp(m.r * m.T1), et = Math.exp(-m.y * m.tau), er = Math.exp(-m.r * m.tau);
+  k.r(`**Trend:** the first contracts locked in ${tn(m.K1)} when they were opened; today's forward price for the same date is ${tn(m.F1, 4)} (next step), so it has ${m.F1 > m.K1 ? 'risen' : 'fallen'}.`, 'trend');
+  k.r(`**Forward price for ${months(m.T1)} from the value of the position:** $V = n(F - K)e^{-rT}$, so $F = K + \\frac{V e^{rT}}{n} = ${tn(m.K1)} + \\frac{${tn(m.V1)} \\times e^{${tn(m.r, 4)} \\times ${tn(m.T1, 6)}}}{${m.n1}} = ${tn(m.K1)} + \\frac{${tn(m.V1)} \\times ${tn(e1, 6)}}{${m.n1}} = ${tn(m.K1)} + ${tq(m.V1 * e1 / m.n1, 4)} = ${tn(m.F1, 4)}$.`, 'F1', m.F1);
+  k.r(`**${A.yName[0].toUpperCase() + A.yName.slice(1)}:** $F = Se^{(r - y)T}$ gives $y = r - \\frac{\\ln(F/S)}{T} = ${tn(m.r, 4)} - \\frac{\\ln(${tn(m.F1, 4)}/${tn(m.S)})}{${tn(m.T1, 6)}} = ${tn(m.r, 4)} - \\frac{${tn(Math.log(m.F1 / m.S), 6)}}{${tn(m.T1, 6)}} = ${tp(m.y)}$.`, 'y', m.y * 100);
+  k.r(`**Forward price for ${months(m.T2)}:** $F = Se^{(r - y)T} = ${tn(m.S)} \\times e^{(${tn(m.r, 4)} - ${tq(m.y, 4)}) \\times ${tn(m.T2, 6)}} = ${tn(m.S)} \\times ${tn(Math.exp((m.r - m.y) * m.T2), 6)} = ${tn(m.F2, 4)}$.`, 'F2', m.F2);
+  k.s(`**Long ${months(m.T2)} contracts:** $${m.n2} \\times (${tn(m.F2, 4)} - ${tn(m.K2)}) \\times e^{-${tn(m.r, 4)} \\times ${tn(m.T2, 6)}} = ${m.n2} \\times ${tq(m.F2 - m.K2, 4)} \\times ${tn(m.dT2, 6)} = ${tn(m.VB, 4)}$.`);
+  k.s(`**Short ${months(m.T2)} contracts**${m.same ? ' (opened on the same day as the long ones, so the same delivery price)' : ''}: $-${m.n3} \\times (${tn(m.F2, 4)} - ${tn(m.K3)}) \\times ${tn(m.dT2, 6)} = ${tn(m.VC, 4)}$.`);
+  k.r(`**Value of the book:** $${tn(m.V1)} + ${tq(m.VB, 4)} + ${tq(m.VC, 4)} = ${tn(m.V, 4)}$.`, 'V', m.V);
+  k.s(`**Book in ${months(m.T1)}:** the first contracts pay $${m.n1}(S - ${tn(m.K1)})$; the others are then worth $(${m.n2} \\times (F - ${tn(m.K2)}) - ${m.n3} \\times (F - ${tn(m.K3)}))e^{-r\\tau}$ with $\\tau = ${tn(m.tau, 6)}$ and $F = Se^{(r - y)\\tau}$, so $F e^{-r\\tau} = Se^{-y\\tau} = ${tn(et, 6)}\\,S$.`);
+  k.r(`**Slope:** $${m.n1} + (${m.n2} - ${m.n3}) \\times e^{-y\\tau} = ${m.n1} + ${tq(m.net)} \\times ${tn(et, 6)} = ${tn(m.a, 4)}$.`, 'a', m.a);
+  k.r(`**Zero value:** intercept $-${m.n1} \\times ${tn(m.K1)} - (${m.n2} \\times ${tn(m.K2)} - ${m.n3} \\times ${tn(m.K3)}) \\times e^{-${tn(m.r, 4)} \\times ${tn(m.tau, 6)}} = ${tn(-m.n1 * m.K1)} - ${tq(m.n2 * m.K2 - m.n3 * m.K3)} \\times ${tn(er, 6)} = ${tn(m.b, 4)}$, so the book is worth zero at $S = \\frac{${tn(-m.b, 4)}}{${tn(m.a, 4)}} = ${tn(m.be, 4)}$.`, 'be', m.be);
+  k.r(`**Hedge, ${months(m.T1)}:** offset the ${m.n1} long contracts: ${m.h1} contracts.`, 'h1', m.h1);
+  k.r(`**Hedge, ${months(m.T2)}:** the net position is $${m.n2} - ${m.n3} = ${m.net}$, so add ${m.h2} contracts.`, 'h2', m.h2);
+  k.r(`**Return after the hedge:** the book no longer depends on the price of the asset, so it is riskless and earns the risk-free rate, ${tp(m.r)}.`, 'ret', m.r * 100);
+  return { ...withCalc(Q('L6.book', 6, html, parts), k.steps), solution: sol };
 }
 
 /** Minimum-variance hedge ratio and the number of futures contracts, or a stock-index hedge with beta. */
