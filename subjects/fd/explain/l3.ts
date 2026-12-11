@@ -186,6 +186,47 @@ European call €3.81 (delta 0.51), American call €3.97 (exercise just before 
 - Allowing early exercise of the call after the dividend has been paid.
 `,
 
+  'L3.divNode': ex`
+@task
+A share pays a cash dividend exactly at the end of the first step of a two-step tree. You build the tree on the share price itself, subtract the dividend at the node, and value a European and an American call with the delta at each node. Often you are also asked where the American call is exercised and how to replicate it with shares and borrowing.
+
+@idea
+Move up or down first, then subtract the dividend at the node: $S_u - D$ and $S_d - D$. From there the tree moves on with $u$ and $d$ again. Because $(S_u - D)d \neq (S_d - D)u$, the tree no longer recombines and has four final nodes.
+
+An American call may be exercised just **before** the dividend, at the cum-dividend price $S_u$ or $S_d$: compare $S_{cum} - X$ with the value of keeping it alive. The deltas at the dividend date use the cum prices, because the shareholder receives the dividend:
+
+$$\Delta_0 = \frac{C_u - C_d}{S_u - S_d}, \qquad \Delta_u = \frac{c_{uu} - c_{ud}}{S_{uu} - S_{ud}}$$
+
+The replicating portfolio holds $\Delta_0$ shares and borrows $B = \Delta_0 S - C$.
+
+@steps
+1. $u = e^{\sigma\sqrt{\Delta t}}$, $d = 1/u$, $\pi = (e^{r\Delta t} - d)/(u - d)$.
+2. $S_u = Su$, $S_d = Sd$; subtract $D$; multiply each by $u$ and $d$ again (four final prices).
+3. Call payoffs at maturity; roll back to the up and down nodes (European values and deltas).
+4. American: at each node $\max(S_{cum} - X, \text{value alive})$; delta 1 where you exercise.
+5. Roll back to today; $\Delta_0$ from the node values and the cum prices; $B = \Delta_0 S - C$.
+
+@example
+A share trades at €70 and has a volatility of 35%. It pays a dividend of €5 in 6 months; $r = 4\%$. Calls with strike €70 mature in 1 year; use 6-month steps.
+
+@solution
+1. $u = e^{0.35\sqrt{0.5}} = 1.2808$, $d = 0.7808$, $e^{0.02} = 1.0202$, $\pi = (1.0202 - 0.7808)/0.5000 = 0.4788$.
+2. $S_u = 89.66$, $S_d = 54.65$; after the dividend 84.66 and 49.65; final prices $S_{uu} = 108.43$, $S_{ud} = 66.10$, $S_{du} = 63.60$, $S_{dd} = 38.77$.
+3. Only $c_{uu} = 38.43$ pays. Up node: $c_u = 0.9802 \times 0.4788 \times 38.43 = 18.04$, $\Delta_u = 38.43/(108.43 - 66.10) = 0.908$; down node 0.
+4. European today: $0.9802 \times 0.4788 \times 18.04 = €8.47$, $\Delta_0 = 18.04/(89.66 - 54.65) = 0.515$.
+5. American, up node: exercising gives $89.66 - 70 = 19.66 > 18.04$, so exercise just before the dividend. Today: $0.9802 \times 0.4788 \times 19.66 = €9.23$, $\Delta_0 = 19.66/35.00 = 0.562$.
+6. Replication: buy 0.562 shares (€39.31) and borrow $39.31 - 9.23 = €30.08$.
+
+@answer
+European call €8.47 (delta 0.515 today, 0.908 at the up node); American call €9.23 (exercise at the up node just before the dividend, delta 0.562); replicate it with 0.562 shares and €30.08 of borrowing.
+
+@pitfalls
+- Multiplying the ex-dividend price of the down node by $u$ and assuming it equals the up-down price: the tree does not recombine.
+- Using ex-dividend prices in $\Delta_0$: the share held in the hedge still receives the dividend.
+- Comparing the exercise value with the European value **after** the dividend, or exercising the call after the dividend.
+- A market price above the model price is not an arbitrage: the value is only as good as the model. Only if you trust the model, you sell the call and buy the replicating portfolio.
+`,
+
   'L3.yield': ex`
 @task
 An index with a continuous dividend yield $q$; a two-step monthly tree for a European call or put. You are asked for the risk-neutral probability, the option value in index points and its delta.

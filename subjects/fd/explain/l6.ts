@@ -76,6 +76,44 @@ Long forward worth €2.95, short −€2.95.
 - Giving both sides the same sign.
 `,
 
+  'L6.book': ex`
+@task
+A trader holds several forward contracts on one asset: some for an earlier delivery date with a known market value, some long and some short for a later date. You infer the forward price and the carry yield (net convenience yield, dividend yield) from the given value, then price the other contracts, value the book, describe its value at the first delivery date, hedge it and state its return.
+
+@idea
+Read the value of an existing position backwards: $V = n(F - K)e^{-rT}$ gives $F = K + Ve^{rT}/n$. With $F = Se^{(r - y)T}$ the yield is
+
+$$y = r - \frac{\ln(F/S)}{T}$$
+
+and with a constant $y$ every other forward price follows. Contracts opened on the same day for the same date share the same delivery price. At the first delivery date the remaining contracts are worth $(F - K)e^{-r\tau}$ with $Fe^{-r\tau} = Se^{-y\tau}$, so the book is a straight line in the spot price. Offsetting every contract removes the price risk; a riskless book earns $r$.
+
+@steps
+1. $F_1 = K_1 + V_1 e^{rT_1}/n_1$; compare with $K_1$ to see where the price went.
+2. $y = r - \ln(F_1/S)/T_1$.
+3. $F_2 = Se^{(r - y)T_2}$; value each position $\pm n(F_2 - K)e^{-rT_2}$ and add $V_1$.
+4. In $T_1$: slope $n_1 + (n_{long} - n_{short})e^{-y\tau}$, intercept $-n_1K_1 - (n_{long}K_{long} - n_{short}K_{short})e^{-r\tau}$.
+5. Hedge: the opposite of the net position at each date; the hedged book earns $r$.
+
+@example
+Copper trades at €8 per ton; $r = 4\%$. A trader holds 5 long contracts for delivery in 3 months at $K = 6$, worth €7.90 together; 7 long contracts for delivery in 5 months at $K = 7$, opened 1 month ago; and 4 short contracts for delivery in 5 months, opened on the same day.
+
+@solution
+1. $F_{3m} = 6 + 7.90e^{0.01}/5 = 6 + 1.5959 = 7.5959$: the forward price has risen since the contracts were opened at 6.
+2. $y = 0.04 - \ln(7.5959/8)/0.25 = 0.04 + 0.2073 = 24.73\%$.
+3. $F_{5m} = 8e^{(0.04 - 0.2473) \times 5/12} = 7.3379$. The short contracts also have $K = 7$, so the net 3 long are worth $3 \times 0.3379 \times e^{-0.04 \times 5/12} = 0.997$; book $7.90 + 1.00 = €8.90$.
+4. In 3 months: slope $5 + 3e^{-0.2473 \times 2/12} = 5 + 3 \times 0.9596 = 7.879$; intercept $-30 - 21e^{-0.04 \times 2/12} = -50.86$; zero at $S = 50.86/7.879 = €6.46$.
+5. Add 5 short contracts for 3 months and 3 short for 5 months; the book then earns 4%.
+
+@answer
+$F_{3m} = €7.60$, net convenience yield 24.73%, $F_{5m} = €7.34$, book worth €8.90; in 3 months the book is worth $7.88\,S - 50.86$; hedge with −5 and −3 contracts; return 4%.
+
+@pitfalls
+- Forgetting to divide the position value by the number of contracts, or to compound it with $e^{rT}$.
+- Treating the convenience yield as a cost: it lowers the forward price.
+- Valuing the later contracts at $S - K$ instead of $(F - K)e^{-rT}$.
+- Adding the contracts of different dates as if they were one: each date needs its own hedge.
+`,
+
   'L6.hedge': ex`
 @task
 Either a commodity exposure hedged with futures on a related commodity (minimum-variance hedge ratio, number of contracts, long or short), or a share portfolio whose beta is changed with index futures (number of contracts).
