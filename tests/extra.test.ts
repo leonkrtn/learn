@@ -196,3 +196,39 @@ test('Financial Derivatives exam prep: the models reproduce the sample exam’s 
   near(s.Pi(0, 0), -950, 0.01, 'position today'); near(s.dPi(0, 0), -s.k * 100 * (s.pt.delta[0][0] + s.ct.delta[0][0]) * -1, 1e-9, 'delta today');
   near(s.dPi(1, 0), 141, 1.5, 'delta up'); near(s.Pi(1, 0), -946.1, 0.5, 'position up'); near(s.H2, -952.5, 1.5, 'hedged value week 2');
 });
+
+test('VBA trainer: every code task family is solved by its model solution and not by its start code', async () => {
+  const { FAMILIES, makeTask } = await import('../subjects/pif/extra/tasks');
+  const { check } = await import('../subjects/pif/extra/check');
+  for (const fam of FAMILIES) {
+    for (const mode of ['blank', 'partial', 'fix'] as const) {
+      for (let k = 0; k < 2; k++) {
+        const t = makeTask(fam, mode);
+        const sol = check(t, t.solution);
+        assert.ok(sol.ok, `${fam.key} ${t.mode}: model solution fails: ` + sol.items.filter(i => !i.ok).map(i => i.title + ' ' + i.detail).join(' | '));
+        assert.ok(!check(t, t.starter).ok, `${fam.key} ${t.mode}: start code already passes`);
+        assert.equal(t.hints.length, 2, fam.key + ': two hints');
+      }
+    }
+  }
+});
+
+test('VBA trainer: every knowledge question family gives valid questions', async () => {
+  const { QFAMS } = await import('../subjects/pif/extra/quiz');
+  const chapters = new Set<string>();
+  for (const f of QFAMS) {
+    chapters.add(f.chapter);
+    for (let k = 0; k < 120; k++) {
+      const q = f.make();
+      assert.ok(q.parts.length > 0, f.key + ': no parts');
+      const scored = q.parts.filter(p => p.k === 'num' || p.k === 'mc') as Part[];
+      if (scored.length) checkParts(f.key, scored);
+      for (const p of q.parts) {
+        if (p.k === 'mc') assert.equal(new Set(p.options).size, p.options.length, f.key + ': duplicate options');
+        if (p.k === 'text') assert.ok(p.ans.length && p.ans.every(a => a.trim()), f.key + ': empty text answer');
+        if (p.k === 'line') assert.ok(q.src && p.correct >= 1 && p.correct <= q.src.split('\n').length, f.key + ': line out of range');
+      }
+    }
+  }
+  for (let c = 1; c <= 13; c++) assert.ok(chapters.has(String(c)), 'no knowledge questions for chapter ' + c);
+});

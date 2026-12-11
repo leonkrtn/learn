@@ -35,6 +35,17 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ],
   },
   {
+    name: 'VBA trainer', where: 'Programming in Finance, Extra',
+    items: [
+      { keys: ['F5'], label: 'Run the macro, or continue from a breakpoint' },
+      { keys: ['F8'], label: 'Run one line (single step)' },
+      { keys: ['F9'], label: 'Set or remove a breakpoint on the line with the cursor' },
+      { keys: ['mod+Enter'], label: 'Check the code against the model solution' },
+      { keys: ['Tab', 'shift+Tab'], label: 'Indent or outdent the line or the selected lines' },
+      { keys: ['Enter'], label: 'In a knowledge question: next field, check, then the next question' },
+    ],
+  },
+  {
     name: 'Flashcards', where: '',
     items: [
       { keys: ['Space', 'Enter'], label: 'Show the answer' },
