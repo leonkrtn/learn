@@ -33,9 +33,12 @@ export type CodeTask = {
   hints: string[];
   /** Why the solution works, shown once solved or with the solution. */
   explain: string;
-  mode: 'blank' | 'partial' | 'fix';
+  /** blank: the Sub line and declarations are given; scratch: an empty module, every line is written. */
+  mode: 'blank' | 'partial' | 'fix' | 'scratch';
   /** In fix mode: what was wrong. */
   bug?: string;
+  /** The from-scratch start of the same task, for switching to it. */
+  scratch?: string;
   level: 1 | 2 | 3;
 };
 

@@ -6,7 +6,7 @@ import { EXTRA_CSS } from '../../../lib/extra';
 import { type CodeTask, type Result, check, fmt } from './check';
 import { type Part, type Quiz, QFAMS, norm, okNum, parseNum } from './quiz';
 import { CSS } from './style';
-import { CHAPTERS, FAMILIES, makeTask } from './tasks';
+import { CHAPTERS, FAMILIES, type Mode, makeTask } from './tasks';
 import { esc } from './util';
 import { VBA as VBA_ } from './vba';
 // The interpreter is untyped JavaScript (ported as is).
@@ -15,7 +15,8 @@ const VBA: any = VBA_;
 
 const KEY = 'pif_vba_trainer_v1';
 type Stat = { n: number; ok: number };
-type Store = { tab: 'practice' | 'topics'; off: string[]; stats: Record<string, Stat> };
+/** starts: the start codes code tasks are drawn with. */
+type Store = { tab: 'practice' | 'topics'; off: string[]; starts: Mode[]; stats: Record<string, Stat> };
 type TypeInfo = { key: string; chapter: string; name: string; level: number; kind: 'code' | 'quiz'; w: number };
 
 const TYPES: TypeInfo[] = [
@@ -23,11 +24,19 @@ const TYPES: TypeInfo[] = [
   ...QFAMS.map(f => ({ key: f.key, chapter: f.chapter, name: f.name, level: f.level, kind: 'quiz' as const, w: f.w ?? 1.5 })),
 ];
 const CH_KEYS = Object.keys(CHAPTERS);
-const MODE_LABEL: Record<CodeTask['mode'], string> = { blank: 'Write it', partial: 'Complete it', fix: 'Find the bug' };
-const MODE_NOTE: Record<CodeTask['mode'], string> = {
-  blank: 'Write the code from scratch in the code window.',
+const MODES: Mode[] = ['fix', 'partial', 'blank', 'scratch'];
+const MODE_LABEL: Record<Mode, string> = { blank: 'Write the body', partial: 'Complete it', fix: 'Find the bug', scratch: 'From scratch' };
+const MODE_NOTE: Record<Mode, string> = {
+  blank: 'The Sub line and the declarations are given: write the body.',
   partial: 'Replace each TODO line with code.',
   fix: 'The code contains one mistake: run it, find it and fix it.',
+  scratch: 'Write the whole procedure yourself, from the Sub line to End Sub, declarations included; only what the task hands over is given.',
+};
+const MODE_HINT: Record<Mode, string> = {
+  fix: 'the model solution with one bug',
+  partial: 'half-written code with TODO lines',
+  blank: 'the Sub line and declarations, you write the body',
+  scratch: 'an empty module, you write every line',
 };
 
 /* ---------------------------------------------------------------- highlighting */
@@ -111,8 +120,10 @@ export function mount(root: ShadowRoot): () => void {
   const $ = (id: string) => root.getElementById(id) as any;
   const main = $('main') as HTMLElement;
 
-  let ST: Store = { tab: 'practice', off: [], stats: {} };
+  let ST: Store = { tab: 'practice', off: [], starts: [...MODES], stats: {} };
   try { ST = { ...ST, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* fresh start */ }
+  ST.starts = (ST.starts || []).filter(m => MODES.includes(m));
+  if (!ST.starts.length) ST.starts = [...MODES];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch { /* private mode */ } };
   const off = () => new Set(ST.off);
   const record = (fam: string, ok: boolean) => {
@@ -150,7 +161,7 @@ export function mount(root: ShadowRoot): () => void {
     view?.destroy(); view = null;
     if (!ty) { item = null; renderPractice(); return; }
     session.slot++; session.last = ty.key;
-    if (ty.kind === 'code') item = { kind: 'code', t: makeTask(FAMILIES.find(f => f.key === ty.key)!), hint: 0, solved: false, recorded: false, checked: false };
+    if (ty.kind === 'code') item = { kind: 'code', t: makeTask(FAMILIES.find(f => f.key === ty.key)!, undefined, ST.starts), hint: 0, solved: false, recorded: false, checked: false };
     else { const q = QFAMS.find(f => f.key === ty.key)!.make(); item = { kind: 'quiz', q, sel: q.parts.map(() => null), checked: false, ok: false }; }
     renderPractice();
   }
@@ -302,7 +313,7 @@ export function mount(root: ShadowRoot): () => void {
     const t = it.t;
     main.className = 'split';
     main.innerHTML = `<section class="card task side"><div class="meta"><span>${esc(CHAPTERS[t.chapter])}</span><span>${MODE_LABEL[t.mode]}</span></div><h2>${esc(t.title)}</h2><div class="prompt">${t.text}</div><p class="note">${MODE_NOTE[t.mode]} Run with F5, step with F8, check with <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</p>
-<div class="tbtns"><button type="button" class="btn ghost sm" id="bHint">Hint 1</button><button type="button" class="linkbtn" id="bStart">Back to the start code</button><button type="button" class="linkbtn" id="bNew">Same task, new data</button></div>
+<div class="tbtns"><button type="button" class="btn ghost sm" id="bHint">Hint 1</button><button type="button" class="linkbtn" id="bStart">Back to the start code</button><button type="button" class="linkbtn" id="bNew">Same task, new data</button>${t.mode !== 'scratch' && t.scratch ? '<button type="button" class="linkbtn" id="bScratch">Write it from scratch</button>' : ''}</div>
 <div id="hints"></div><div class="solbox" id="solBox" hidden></div><div id="result" aria-live="polite"></div></section>
 <section class="vbe surface" aria-label="VBA editor">
 <div class="tb" role="toolbar" aria-label="Debug"><button type="button" id="bRun" title="Run or continue (F5)">${SVG.run}<span id="bRunL">Run</span><kbd>F5</kbd></button><button type="button" id="bStep" title="Step into (F8)">${SVG.step}Step<kbd>F8</kbd></button><button type="button" id="bStop" title="Reset">${SVG.stop}Reset</button><span class="sep"></span><button type="button" id="bBp" title="Breakpoint on the line with the cursor (F9)">${SVG.bp}Breakpoint<kbd>F9</kbd></button><span class="sep"></span><label class="msel">Macro <select id="macroSel"></select></label><span class="grow"></span><span id="mode"></span><button type="button" class="chk" id="bCheck" title="Compare with the model solution (Ctrl+Enter)">${SVG.ok}Check</button></div>
@@ -734,10 +745,15 @@ export function mount(root: ShadowRoot): () => void {
     };
     setHintLabel();
     $('bStart').onclick = () => { replaceCode(t.starter); compileQuiet(); renderCode(); };
+    const bScratch = $('bScratch') as HTMLButtonElement | null;
+    if (bScratch) bScratch.onclick = () => {
+      item = { ...it, t: { ...t, mode: 'scratch', starter: t.scratch! }, hint: 0, checked: it.checked, solved: false };
+      renderPractice();
+    };
     $('bNew').onclick = () => {
       leaveCode();
       const fam = FAMILIES.find(f => f.key === t.fam)!;
-      item = { kind: 'code', t: makeTask(fam), hint: 0, solved: false, recorded: false, checked: false };
+      item = { kind: 'code', t: makeTask(fam, t.mode), hint: 0, solved: false, recorded: false, checked: false };
       renderPractice();
     };
 
@@ -762,6 +778,7 @@ export function mount(root: ShadowRoot): () => void {
     const dis = off();
     const pct = (k: string) => { const s = ST.stats[k]; return s && s.n ? `${s.ok} of ${s.n}` : ''; };
     main.innerHTML = `<section class="card topics"><p class="muted">Untick whatever you do not want to practise any more, a single type or a whole chapter. The stream mixes three knowledge questions with one code task and starts each session with the easier types.</p><div class="tbtns"><button type="button" class="linkbtn" data-act="all">Select all</button><button type="button" class="linkbtn" data-act="none">Clear all</button><button type="button" class="linkbtn" data-act="onlycode">Only code tasks</button><button type="button" class="linkbtn" data-act="onlyquiz">Only knowledge questions</button></div>` +
+      `<div class="chap starts"><div class="ch">Start code of the code tasks</div><div class="tys">${MODES.map(m => `<label><input type="checkbox" data-start="${m}"${ST.starts.includes(m) ? ' checked' : ''}> <span>${MODE_LABEL[m]}</span><span class="kind">${MODE_HINT[m]}</span></label>`).join('')}</div></div>` +
       CH_KEYS.map(ch => {
         const ts = TYPES.filter(t => t.chapter === ch);
         const n = ts.filter(t => !dis.has(t.key)).length;
@@ -807,7 +824,13 @@ export function mount(root: ShadowRoot): () => void {
   }
   function onChange(e: Event) {
     const el = e.target as HTMLInputElement;
-    if (el.dataset.ty) {
+    if (el.dataset.start) {
+      const m = el.dataset.start as Mode, on = new Set(ST.starts);
+      if (el.checked) on.add(m); else on.delete(m);
+      if (!on.size) { el.checked = true; return; }   // at least one start code stays
+      ST.starts = MODES.filter(x => on.has(x)); save();
+      if (item?.kind === 'code' && !item.checked && !item.hint && !ST.starts.includes(item.t.mode)) item = null;   // an untouched task gets the new start
+    } else if (el.dataset.ty) {
       const s = off(); if (el.checked) s.delete(el.dataset.ty); else s.add(el.dataset.ty);
       setOff([...s]);
     } else if (el.dataset.ch) {

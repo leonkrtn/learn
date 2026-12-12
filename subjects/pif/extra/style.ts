@@ -217,6 +217,10 @@ details.arr[open] > summary .ln1::before { content: "⊟ "; }
 .topics .ch { display: flex; gap: 10px; align-items: center; font-weight: 600; cursor: pointer; }
 .topics .tys { padding-left: 28px; font-size: calc(14.5px * var(--fs)); }
 .topics .tys label { display: grid; grid-template-columns: 16px minmax(0, 1fr) 7rem 5rem; gap: 10px; align-items: center; padding: 3px 0; cursor: pointer; }
+/* A scroll that reaches its edge must not hand the gesture on: on an iPad that would swipe the page back. */
+main.scroll, main.split, .side, .xbody, #code, #immOut, #locOut, .cblock, pre.file, .stabs, #dlgList { overscroll-behavior: contain; }
+.topics .starts .tys label { grid-template-columns: 16px 9rem minmax(0, 1fr); }
+.topics .starts .ch { cursor: default; }
 .topics .kind, .topics .st { color: var(--muted); font-size: calc(13px * var(--fs)); }
 .topics .st { text-align: right; font-variant-numeric: tabular-nums; }
 .topics input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }

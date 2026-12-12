@@ -1,7 +1,7 @@
 /* Code tasks of the VBA trainer: one generator per family. Every call draws new data, a variant of the task and one of
-   three starting points (empty body, half-written code with TODOs, or the model solution with one bug to find). The
-   model solution is written with markers: a line ending in ⟦text⟧ is removed in the half-written and the empty start
-   (text becomes the TODO), a line ending in ⟦*⟧ only in the empty start. */
+   four starting points: empty body, half-written code with TODOs, the model solution with one bug to find, or an empty
+   module to write from scratch. The model solution is written with markers: a line ending in ⟦text⟧ is removed in the
+   half-written and the empty start (text becomes the TODO), a line ending in ⟦*⟧ only in the empty start. */
 import { type CodeTask, type Cells, type Check, type Item, type Setup, check } from './check';
 import { A1, NAMES, TICKERS, code, colName, distinct, gauss, pick, rd, ri, shuffle, vb } from './util';
 
@@ -1402,10 +1402,49 @@ const c5Fix: Family = { key: 'c5.fix', chapter: '5', name: 'Find and fix the bug
 
 export const FAMILIES: Family[] = [c1Value, c2Copy, c2Sheets, c3Loop, c3Signal, c3Count, c3Nested, c3Until, c4Array, c4Strings, c4Redim, c5Fix, c6If, c6Call, c6Udf, c6Wf, c7Tax, c7Batch, c8Draw, c8Fill, c8Boot, c9Ratio, c9Matrix, c9Port, c10Report, c11Csv];
 
-/** A new task of the family; mode is drawn unless given. Fix mode falls back to the half-written start if no bug breaks the check. */
-export function makeTask(fam: Family, want?: Mode): CodeTask {
+/**
+ * The from-scratch start: an empty module with the procedures the check calls named in a comment. Procedures the task
+ * hands over finished (no marker in the model solution, such as a given helper sub or a Test sub) stay.
+ */
+export function scratchStart(t: Pick<CodeTask, 'macro' | 'checks'>, sol: string): string {
+  const need = new Set<string>();
+  for (const c of t.checks) {
+    if (c.k === 'func' || c.k === 'draws') need.add(c.name.toLowerCase());
+    else if (t.macro) need.add(t.macro.toLowerCase());
+  }
+  const head = /^\s*(?:Public\s+|Private\s+)?(?:Sub|Function)\s+(\w+)/i, tail = /^\s*End\s+(?:Sub|Function)\b/i;
+  const sigs: string[] = [], given: string[] = [];
+  let cur: string[] | null = null, name = '', marked = false, sig = '';
+  for (const line of sol.replace(/^\n/, '').split('\n')) {
+    const m = head.exec(line);
+    if (m && !cur) { cur = []; name = m[1].toLowerCase(); marked = false; sig = line.replace(MARK, '').replace(/'.*$/, '').trim(); }
+    if (!cur) continue;
+    cur.push(line.replace(/\s+$/, ''));
+    if (MARK.test(line)) marked = true;
+    if (tail.test(line)) {
+      if (!marked && !need.has(name)) given.push(cur.join('\n'));
+      else if (need.has(name)) sigs.push(sig);
+      cur = null;
+    }
+  }
+  return "' Write every line yourself, declarations included.\n' The check calls:\n" + sigs.map(s => "'   " + s).join('\n') + '\n\n' +
+    (given.length ? "' Given, do not change:\n" + given.join('\n\n') + '\n' : '');
+}
+
+/** The start codes drawn when none is asked for, by level. */
+const MIX: Record<1 | 2 | 3, Mode[]> = { 1: ['partial', 'partial', 'blank', 'fix', 'scratch'], 2: ['partial', 'blank', 'blank', 'fix', 'scratch'], 3: ['partial', 'blank', 'blank', 'fix', 'scratch'] };
+
+/**
+ * A new task of the family. The start code is `want`, or drawn from the mix limited to `allowed`. Fix mode falls back
+ * to the half-written start if no bug breaks the check. Find and fix the bug is always a fix.
+ */
+export function makeTask(fam: Family, want?: Mode, allowed?: Mode[]): CodeTask {
   if (fam.key === 'c5.fix') {
     for (let k = 0; k < 8; k++) { const t = build(fam, 'fix'); if (t.mode === 'fix') return t; }
+  }
+  if (!want && allowed && allowed.length) {
+    const mix = MIX[fam.level].filter(m => allowed.includes(m));
+    want = pick(mix.length ? mix : allowed);
   }
   return build(fam, want);
 }
@@ -1413,8 +1452,9 @@ export function makeTask(fam: Family, want?: Mode): CodeTask {
 function build(fam: Family, want?: Mode): CodeTask {
   const sp = fam.make();
   const solution = render(sp.sol, 'solution');
-  let mode: Mode = want ?? (fam.key === 'c5.fix' ? 'fix' : pick<Mode>(fam.level === 1 ? ['partial', 'partial', 'blank', 'fix'] : ['partial', 'blank', 'blank', 'fix']));
-  const base = { fam: fam.key, chapter: fam.chapter, title: sp.title, text: sp.text, macro: sp.macro, setup: sp.setup, alt: sp.alt || [], solution, checks: sp.checks, hints: sp.hints, explain: sp.explain, level: fam.level };
+  let mode: Mode = want ?? (fam.key === 'c5.fix' ? 'fix' : pick<Mode>(MIX[fam.level]));
+  const base = { fam: fam.key, chapter: fam.chapter, title: sp.title, text: sp.text, macro: sp.macro, setup: sp.setup, alt: sp.alt || [], solution, checks: sp.checks, hints: sp.hints, explain: sp.explain, level: fam.level, scratch: '' };
+  base.scratch = scratchStart(base, sp.sol);
   if (mode === 'fix') {
     for (const [from, to, note] of shuffle([...(sp.bugs || [])])) {
       if (!solution.includes(from)) continue;
@@ -1424,5 +1464,6 @@ function build(fam: Family, want?: Mode): CodeTask {
     }
     mode = 'partial';
   }
+  if (mode === 'scratch') return { ...base, mode, starter: base.scratch };
   return { ...base, mode, starter: render(sp.sol, mode) };
 }
