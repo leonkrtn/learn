@@ -3,7 +3,7 @@
    Everything is generated anew each time; easier types come first in a session. Progress stays in this browser. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { EXTRA_CSS } from '../../../lib/extra';
-import { type CodeTask, type Result, check, fmt } from './check';
+import { type CodeTask, type Result, check, fmt, userMacro } from './check';
 import { type Part, type Quiz, QFAMS, norm, okNum, parseNum } from './quiz';
 import { CSS } from './style';
 import { CHAPTERS, FAMILIES, type Mode, makeTask } from './tasks';
@@ -393,7 +393,8 @@ export function mount(root: ShadowRoot): () => void {
       const subs = m.list.filter((p: any) => p.kind === 'sub' && p.params.every((x: any) => x.optional)).map((p: any) => p.name as string);
       const cur = sel.value;
       sel.innerHTML = subs.map((n: string) => `<option>${esc(n)}</option>`).join('') || '<option value="">(no macro)</option>';
-      sel.value = subs.includes(cur) ? cur : subs.find((n: string) => n.toLowerCase() === t.macro.toLowerCase()) || subs[0] || '';
+      const mine = userMacro(m, t), named = mine && m.procs.get(mine)?.name;
+      sel.value = subs.includes(cur) ? cur : subs.find((n: string) => n === named) || subs[0] || '';
     }
     function updatePos() {
       const before = ta.value.slice(0, ta.selectionStart).split('\n');
