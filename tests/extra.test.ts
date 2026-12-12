@@ -201,7 +201,7 @@ test('VBA trainer: every code task family is solved by its model solution and no
   const { FAMILIES, makeTask } = await import('../subjects/pif/extra/tasks');
   const { check } = await import('../subjects/pif/extra/check');
   for (const fam of FAMILIES) {
-    for (const mode of ['blank', 'partial', 'fix'] as const) {
+    for (const mode of ['blank', 'partial', 'fix', 'scratch'] as const) {
       for (let k = 0; k < 2; k++) {
         const t = makeTask(fam, mode);
         const sol = check(t, t.solution);
