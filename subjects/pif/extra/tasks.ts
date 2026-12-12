@@ -844,6 +844,299 @@ End Sub`,
   };
 } };
 
+/* ---------------------------------------------------------------- 6 Programs built from own subs and functions */
+const c6Modular: Family = { key: 'c6.modular', chapter: '6', name: 'A macro that calls your own subs', level: 3, make() {
+  if (Math.random() < 0.5) {
+    const n = ri(6, 11);
+    const data = () => {
+      const c: Cells = { A1: 'Price', C1: 'Return', E2: 'Average return', E3: 'Best day', E4: 'Days' };
+      let p = ri(40, 300);
+      for (let i = 0; i < ri(n - 2, n + 2); i++) { c[A1(2 + i, 1)] = rd(p, 2); p *= 1 + gauss(0.002, 0.03); }
+      for (let i = 0; i < n + 4; i++) c[A1(2 + i, 3)] = rd(gauss(0, 0.05), 4);   // old results
+      c.F2 = 0.5; c.F3 = 0.9; c.F4 = 99;
+      return one(c);
+    };
+    return {
+      title: 'Return report in three subs',
+      text: `<p>Column A holds daily prices from A2 down (the number of rows varies). Column C and F2:F4 still hold <b>old results</b>.</p><p>Write three subs of your own, each with one job, and a macro that does nothing but call them with ${code('Call')}, in this order:</p><ol><li>a sub that clears <b>C2:C40</b> and <b>F2:F4</b> (${code('ClearContents')});</li><li>a sub that writes the daily return price / previous price − 1 into column C, from row 3 down to the last price;</li><li>a sub that writes the average return into <b>F2</b>, the best return into <b>F3</b> and the number of returns into <b>F4</b>, reading column C from row 3 down to the first empty cell.</li></ol>`,
+      macro: 'Analyse', setup: data(), alt: [{ label: 'other prices', setup: data() }, { label: 'other prices', setup: data() }],
+      sol: `
+Sub ClearOld()
+    Range("C2:C40").ClearContents ⟦Clear C2:C40 and F2:F4⟧
+    Range("F2:F4").ClearContents ⟦Clear C2:C40 and F2:F4⟧
+End Sub
+
+Sub WriteReturns()
+    Dim r As Long
+    r = 3 ⟦*⟧
+    Do While Cells(r, 1) <> "" ⟦Loop from row 3 to the last price and write the return into column C⟧
+        Cells(r, 3) = Cells(r, 1) / Cells(r - 1, 1) - 1   ' today / yesterday - 1 ⟦Loop from row 3 to the last price and write the return into column C⟧
+        r = r + 1 ⟦Loop from row 3 to the last price and write the return into column C⟧
+    Loop ⟦Loop from row 3 to the last price and write the return into column C⟧
+End Sub
+
+Sub WriteSummary()
+    Dim r As Long, n As Long
+    Dim total As Double, best As Double
+    r = 3 ⟦*⟧
+    best = Cells(3, 3)                    ' start with the first return, not with 0 ⟦*⟧
+    Do While Cells(r, 3) <> "" ⟦Add up the returns, keep the best and count them⟧
+        total = total + Cells(r, 3) ⟦Add up the returns, keep the best and count them⟧
+        If Cells(r, 3) > best Then best = Cells(r, 3) ⟦Add up the returns, keep the best and count them⟧
+        n = n + 1 ⟦Add up the returns, keep the best and count them⟧
+        r = r + 1 ⟦Add up the returns, keep the best and count them⟧
+    Loop ⟦Add up the returns, keep the best and count them⟧
+    Cells(2, 6) = total / n ⟦Write the average, the best return and the count into F2:F4⟧
+    Cells(3, 6) = best ⟦Write the average, the best return and the count into F2:F4⟧
+    Cells(4, 6) = n ⟦Write the average, the best return and the count into F2:F4⟧
+End Sub
+
+Sub Analyse()
+    Call ClearOld                         ' first the old results go ⟦Call the three subs: clear, returns, summary⟧
+    Call WriteReturns ⟦Call the three subs: clear, returns, summary⟧
+    Call WriteSummary                     ' reads what WriteReturns wrote ⟦Call the three subs: clear, returns, summary⟧
+End Sub`,
+      checks: [{ k: 'cells', ref: 'A1:F' + (n + 10) }, { k: 'uses', subs: 3 }],
+      hints: ['The macro only fixes the order: clear, then the returns, then the summary, because the summary reads what the returns sub wrote. Subs without arguments are called with Call Name.', 'Call ClearOld / Call WriteReturns / Call WriteSummary. In the returns sub: r = 3, Do While Cells(r, 1) <> "": Cells(r, 3) = Cells(r, 1) / Cells(r - 1, 1) - 1: r = r + 1: Loop.'],
+      explain: 'Each sub does one job and can be tested on its own with F5 or F8. The order matters: the summary reads column C until the first empty cell, so the old results have to be cleared and the new returns written before it runs. Call Name runs a sub and comes back to the next line of the macro.',
+      bugs: [
+        ['    Call WriteReturns ⟦', '    Call WriteSummary ⟦', 'WriteSummary runs before the returns exist: the summary reads an empty column.'],
+        ['Range("C2:C40").ClearContents', 'Range("C3:C40").ClearContents', 'C2 keeps its old value: the clearing starts one row too low.'],
+        ['Cells(r, 1) / Cells(r - 1, 1) - 1', 'Cells(r, 1) / Cells(r - 1, 1)', 'Without − 1 the sub writes the gross return (1.02) instead of the return (0.02).'],
+        ['    Cells(2, 6) = total / n', '    Cells(2, 6) = total / r', 'r is the row after the last return, not the number of returns.'],
+      ].map(([a, b, w]) => [a.replace(' ⟦', ''), b.replace(' ⟦', ''), w] as [string, string, string]),
+    };
+  }
+  const n = ri(5, 9), vat = pick([0.06, 0.13, 0.19, 0.2, 0.23]), lim = pick([200, 250, 500, 1000]);
+  const data = () => {
+    const c: Cells = { A1: 'Item', B1: 'Quantity', C1: 'Unit price', D1: 'Amount', F2: 'Net total', F3: 'VAT', F4: 'Lines over ' + lim };
+    const m = ri(n - 2, n + 2);
+    for (let i = 0; i < m; i++) { c[A1(2 + i, 1)] = 'Item ' + (i + 1); c[A1(2 + i, 2)] = ri(1, 40); c[A1(2 + i, 3)] = rd(1 + Math.random() * 120, 2); }
+    for (let i = 0; i < n + 4; i++) c[A1(2 + i, 4)] = ri(1, 999);   // old amounts
+    c.G2 = 1; c.G3 = 2; c.G4 = 3;
+    return one(c);
+  };
+  return {
+    title: 'Invoice in three subs',
+    text: `<p>From row 2 down, column A holds items, B quantities and C unit prices (the number of rows varies). Column D and G2:G4 still hold <b>old results</b>. The VAT rate is <b>${vb(vat)}</b>.</p><p>Write three subs of your own and a macro that only calls them with ${code('Call')}, in this order:</p><ol><li>a sub that clears <b>D2:D40</b> and <b>G2:G4</b>;</li><li>a sub that writes quantity × unit price into column D for every item;</li><li>a sub that writes the net total of column D into <b>G2</b>, the VAT on it into <b>G3</b> and the number of amounts over ${lim} into <b>G4</b>.</li></ol>`,
+    macro: 'Invoice', setup: data(), alt: [{ label: 'other items', setup: data() }, { label: 'other items', setup: data() }],
+    sol: `
+Sub ClearOld()
+    Range("D2:D40").ClearContents ⟦Clear D2:D40 and G2:G4⟧
+    Range("G2:G4").ClearContents ⟦Clear D2:D40 and G2:G4⟧
+End Sub
+
+Sub WriteAmounts()
+    Dim r As Long
+    r = 2 ⟦*⟧
+    Do While Cells(r, 1) <> "" ⟦Write quantity times unit price into column D for every item⟧
+        Cells(r, 4) = Cells(r, 2) * Cells(r, 3) ⟦Write quantity times unit price into column D for every item⟧
+        r = r + 1 ⟦Write quantity times unit price into column D for every item⟧
+    Loop ⟦Write quantity times unit price into column D for every item⟧
+End Sub
+
+Sub WriteTotals()
+    Dim r As Long, n As Long
+    Dim total As Double
+    r = 2 ⟦*⟧
+    Do While Cells(r, 4) <> "" ⟦Add up column D and count the amounts over ${lim}⟧
+        total = total + Cells(r, 4) ⟦Add up column D and count the amounts over ${lim}⟧
+        If Cells(r, 4) > ${lim} Then n = n + 1 ⟦Add up column D and count the amounts over ${lim}⟧
+        r = r + 1 ⟦Add up column D and count the amounts over ${lim}⟧
+    Loop ⟦Add up column D and count the amounts over ${lim}⟧
+    Cells(2, 7) = total ⟦Write the total, the VAT and the count into G2:G4⟧
+    Cells(3, 7) = total * ${vb(vat)} ⟦Write the total, the VAT and the count into G2:G4⟧
+    Cells(4, 7) = n ⟦Write the total, the VAT and the count into G2:G4⟧
+End Sub
+
+Sub Invoice()
+    Call ClearOld ⟦Call the three subs: clear, amounts, totals⟧
+    Call WriteAmounts ⟦Call the three subs: clear, amounts, totals⟧
+    Call WriteTotals                      ' needs the amounts ⟦Call the three subs: clear, amounts, totals⟧
+End Sub`,
+    checks: [{ k: 'cells', ref: 'A1:G' + (n + 10) }, { k: 'uses', subs: 3 }],
+    hints: ['One job per sub, and the macro only sets the order: clear, amounts, totals. The totals sub reads column D down to the first empty cell, so the old amounts must be gone first.', 'Call ClearOld / Call WriteAmounts / Call WriteTotals. In the amounts sub: Cells(r, 4) = Cells(r, 2) * Cells(r, 3) inside Do While Cells(r, 1) <> "".'],
+    explain: 'Splitting the macro into subs keeps each part short and testable. Clearing first matters twice: rows of an older, longer invoice would stay in column D, and the totals sub would add them up. Call Name runs the sub and returns to the next line.',
+    bugs: [
+      ['    Call ClearOld\n', '', 'Without clearing, the old amounts below the last item are added to the total.'],
+      ['    Call WriteAmounts\n', '', 'The amounts are never written: the totals sub reads an empty column.'],
+      ['If Cells(r, 4) > ' + lim, 'If Cells(r, 2) > ' + lim, 'The count compares the quantity, not the amount.'],
+      ['total * ' + vb(vat), 'total * (1 + ' + vb(vat) + ')', 'That is the gross total, not the VAT.'],
+    ],
+  };
+} };
+
+const c6Args: Family = { key: 'c6.args', chapter: '6', name: 'Subs with arguments, called in a loop', level: 3, make() {
+  const k = ri(3, 5), n = ri(6, 12), gap = ri(2, 3), out = n + 1 + gap;
+  const data = () => {
+    const c: Cells = { A1: 'Day' };
+    for (let j = 1; j <= k; j++) c[A1(1, 1 + j)] = pick(TICKERS) + j;
+    for (let i = 1; i <= n; i++) { c[A1(1 + i, 1)] = i; for (let j = 1; j <= k; j++) c[A1(1 + i, 1 + j)] = rd(gauss(0.01, 0.04), 4); }
+    return one(c);
+  };
+  const last = colName(k + 1);
+  return {
+    title: 'One sub per column, called with arguments',
+    text: `<p>B2:${last}${n + 1} hold ${n} returns for each of ${k} assets. Write two subs <b>with arguments</b> and a macro that calls them:</p><ul><li>a sub that takes a row number and writes the labels ${code('Mean')}, ${code('Min')} and ${code('Max')} into column A from that row down;</li><li>a sub that takes a column number and a row number and writes the mean, the minimum and the maximum of that column's returns (rows 2 to ${n + 1}) from that row down, with a loop of its own;</li><li>the macro calls the label sub once for row ${out} and the column sub for every asset column, with ${code('Call')}.</li></ul>`,
+    macro: 'Report', setup: data(), alt: [{ label: 'other returns', setup: data() }],
+    sol: `
+Sub WriteLabels(out_row As Long)
+    Cells(out_row, 1) = "Mean" ⟦Write Mean, Min and Max into column A from out_row down⟧
+    Cells(out_row + 1, 1) = "Min" ⟦Write Mean, Min and Max into column A from out_row down⟧
+    Cells(out_row + 2, 1) = "Max" ⟦Write Mean, Min and Max into column A from out_row down⟧
+End Sub
+
+Sub ColumnStats(c As Long, out_row As Long)
+    Dim r As Long
+    Dim total As Double, lo As Double, hi As Double
+    lo = Cells(2, c) ⟦*⟧
+    hi = Cells(2, c) ⟦*⟧
+    For r = 2 To ${n + 1} ⟦Loop over rows 2 to ${n + 1} of column c: sum, minimum, maximum⟧
+        total = total + Cells(r, c) ⟦Loop over rows 2 to ${n + 1} of column c: sum, minimum, maximum⟧
+        If Cells(r, c) < lo Then lo = Cells(r, c) ⟦Loop over rows 2 to ${n + 1} of column c: sum, minimum, maximum⟧
+        If Cells(r, c) > hi Then hi = Cells(r, c) ⟦Loop over rows 2 to ${n + 1} of column c: sum, minimum, maximum⟧
+    Next r ⟦Loop over rows 2 to ${n + 1} of column c: sum, minimum, maximum⟧
+    Cells(out_row, c) = total / ${n} ⟦Write mean, min and max from out_row down⟧
+    Cells(out_row + 1, c) = lo ⟦Write mean, min and max from out_row down⟧
+    Cells(out_row + 2, c) = hi ⟦Write mean, min and max from out_row down⟧
+End Sub
+
+Sub Report()
+    Dim c As Long                         ' Long, like the parameter: ByRef needs the same type
+    Call WriteLabels(${out}) ⟦Call WriteLabels once and ColumnStats for every asset column⟧
+    For c = 2 To ${k + 1} ⟦Call WriteLabels once and ColumnStats for every asset column⟧
+        Call ColumnStats(c, ${out}) ⟦Call WriteLabels once and ColumnStats for every asset column⟧
+    Next c ⟦Call WriteLabels once and ColumnStats for every asset column⟧
+End Sub`,
+    checks: [{ k: 'cells', ref: 'A1:' + colName(k + 2) + (out + 3) }, { k: 'uses', subs: 2 }],
+    hints: ['A sub with arguments cannot be run with F5: the macro passes the values. With Call, the arguments go in brackets: Call Name(a, b).', `Call WriteLabels(${out}), then For c = 2 To ${k + 1}: Call ColumnStats(c, ${out}): Next c. In ColumnStats start lo and hi with the first return, not with 0.`],
+    explain: 'The column sub is written once and reused for every asset: only its arguments change. Arguments are matched by position, so ColumnStats(c, out_row) gets the column first. A variable passed ByRef must have the parameter\'s type (c As Long), and min and max start from the first value, because 0 may be above every return.',
+    bugs: [
+      [`Call ColumnStats(c, ${out})`, `ColumnStats(c, ${out})`, 'Without Call, two arguments in brackets are a syntax error (Expected: =).'],
+      ['    Dim c As Long', '    Dim c As Integer', 'ByRef needs the exact type: an Integer passed to c As Long is a compile error (ByRef argument type mismatch).'],
+      [`Call ColumnStats(c, ${out})`, `Call ColumnStats(${out}, c)`, 'The arguments are matched by position: column and row are swapped.'],
+      ['    lo = Cells(2, c)', '    lo = 0', 'The minimum starts at 0, which may be below every return.'],
+      [`For c = 2 To ${k + 1}`, `For c = 2 To ${k}`, 'The last asset column is left out.'],
+    ],
+  };
+} };
+
+const c6OwnFn: Family = { key: 'c6.ownfn', chapter: '6', name: 'Your own functions used in a sub', level: 3, make() {
+  if (Math.random() < 0.5) {
+    const n = ri(4, 8);
+    const data = () => {
+      const c: Cells = { A1: 'Rate', B1: rd(pick([0.03, 0.04, 0.05, 0.06, 0.08, 0.1]) + ri(0, 9) / 1000, 3), A3: 'Year', B3: 'Cash flow', C3: 'DF', D3: 'PV' };
+      const m = ri(n - 1, n + 1);
+      for (let t = 0; t < m; t++) { c[A1(4 + t, 1)] = t; c[A1(4 + t, 2)] = t === 0 ? -ri(50, 200) * 10 : ri(10, 80) * 10; }
+      return one(c);
+    };
+    return {
+      title: 'Net present value with two functions of your own',
+      text: `<p>B1 holds the discount rate; from row 4 down, column A holds the year t and column B the cash flow (the number of years varies).</p><p>Write <b>above</b> your macro:</p><ul><li>a function for the discount factor 1 / (1 + r)<sup>t</sup> with the arguments r and t;</li><li>a function for the present value of one cash flow, cf × discount factor, with the arguments cf, r and t, which <b>uses your first function</b>;</li></ul><p>and a macro that writes for every year the discount factor into column C and the present value into column D, and below the last year ${code('NPV')} into column C and the sum of the present values into column D. The macro uses both functions.</p>`,
+      macro: 'NPVTable', setup: data(), alt: [{ label: 'other cash flows', setup: data() }, { label: 'other cash flows', setup: data() }],
+      sol: `
+Function DiscountFactor(r As Double, t As Long) As Double
+    DiscountFactor = 1 / (1 + r) ^ t ⟦Return 1 / (1 + r) ^ t through the function name⟧
+End Function
+
+Function PresentValue(cf As Double, r As Double, t As Long) As Double
+    PresentValue = cf * DiscountFactor(r, t)   ' a function can call another one ⟦Return cf times the discount factor⟧
+End Function
+
+Sub NPVTable()
+    Dim row As Long, t As Long
+    Dim rate As Double, cf As Double, npv As Double
+    rate = Cells(1, 2) ⟦*⟧
+    row = 4 ⟦*⟧
+    Do While Cells(row, 1) <> "" ⟦For every year: read t and cf, write the discount factor and the present value, add up⟧
+        t = Cells(row, 1) ⟦For every year: read t and cf, write the discount factor and the present value, add up⟧
+        cf = Cells(row, 2) ⟦For every year: read t and cf, write the discount factor and the present value, add up⟧
+        Cells(row, 3) = DiscountFactor(rate, t) ⟦For every year: read t and cf, write the discount factor and the present value, add up⟧
+        Cells(row, 4) = PresentValue(cf, rate, t) ⟦For every year: read t and cf, write the discount factor and the present value, add up⟧
+        npv = npv + Cells(row, 4) ⟦For every year: read t and cf, write the discount factor and the present value, add up⟧
+        row = row + 1 ⟦For every year: read t and cf, write the discount factor and the present value, add up⟧
+    Loop ⟦For every year: read t and cf, write the discount factor and the present value, add up⟧
+    Cells(row, 3) = "NPV" ⟦Below the last year: NPV and the sum⟧
+    Cells(row, 4) = npv ⟦Below the last year: NPV and the sum⟧
+End Sub`,
+      checks: [
+        { k: 'func', name: 'DiscountFactor', cases: Array.from({ length: 4 }, () => [pick([0.02, 0.05, 0.07, 0.1]), ri(0, 12)]) },
+        { k: 'func', name: 'PresentValue', cases: Array.from({ length: 4 }, () => [ri(1, 50) * 100, pick([0.03, 0.06, 0.09]), ri(0, 10)]) },
+        { k: 'cells', ref: 'A1:E' + (n + 6) },
+        { k: 'uses', funcs: 2 },
+      ],
+      hints: ['A function returns its value by assigning to its own name, and it can be used in an expression like a built-in one: Cells(row, 3) = DiscountFactor(rate, t).', 'Function PresentValue(cf As Double, r As Double, t As Long) As Double: PresentValue = cf * DiscountFactor(r, t). In the macro read t and cf into variables of those types and loop with Do While Cells(row, 1) <> "".'],
+      explain: 'The discount factor is written once and used twice: in the table and inside PresentValue. Reading t into a Long and cf into a Double before the calls gives the functions the types they expect. After the loop, row is the first empty row, which is where the NPV goes.',
+      bugs: [
+        ['DiscountFactor = 1 / (1 + r) ^ t', 'DiscountFactor = 1 / 1 + r ^ t', '^ binds before / and +: the brackets around 1 + r are missing.'],
+        ['PresentValue = cf * DiscountFactor(r, t)', 'PresentValue = cf * DiscountFactor(t, r)', 'The arguments are matched by position: rate and year are swapped.'],
+        ['        npv = npv + Cells(row, 4)\n', '', 'The present values are never added up: the NPV stays 0.'],
+        ['    Cells(row, 3) = "NPV"', '    Cells(row + 1, 3) = "NPV"', 'The NPV label lands one row below the sum.'],
+      ],
+    };
+  }
+  const hi = ri(80, 90), mid = ri(60, 75), pA = pick([0.1, 0.12, 0.15]), pB = pick([0.04, 0.05, 0.06]);
+  const n = ri(5, 9);
+  const data = () => {
+    const c: Cells = { A1: 'Name', B1: 'Score', C1: 'Salary', D1: 'Grade', E1: 'Bonus', G1: 'Total bonus' };
+    const names = shuffle([...NAMES]).slice(0, ri(n - 2, n + 1));
+    names.forEach((nm, i) => { c[A1(2 + i, 1)] = nm; c[A1(2 + i, 2)] = i === 0 ? hi : i === 1 ? mid : ri(35, 100); c[A1(2 + i, 3)] = ri(25, 90) * 1000; });
+    return one(c);
+  };
+  return {
+    title: 'Grades and bonuses with two functions of your own',
+    text: `<p>From row 2 down, column A holds names, B scores and C salaries (the number of rows varies).</p><p>Write <b>above</b> your macro:</p><ul><li>a function that turns a score into a grade: ${code('A')} from ${hi} on, ${code('B')} from ${mid} on, otherwise ${code('C')};</li><li>a function that takes a salary and a grade and returns the bonus: ${vb(pA * 100)} % of the salary for A, ${vb(pB * 100)} % for B, nothing for C;</li></ul><p>and a macro that writes for every person the grade into column D and the bonus into column E, and the total of all bonuses into <b>G2</b>. The macro uses both functions.</p>`,
+    macro: 'Evaluate', setup: data(), alt: [{ label: 'other people', setup: data() }, { label: 'other people', setup: data() }],
+    sol: `
+Function Grade(score As Double) As String
+    If score >= ${hi} Then ⟦Return A, B or C with If / ElseIf / Else⟧
+        Grade = "A" ⟦Return A, B or C with If / ElseIf / Else⟧
+    ElseIf score >= ${mid} Then ⟦Return A, B or C with If / ElseIf / Else⟧
+        Grade = "B" ⟦Return A, B or C with If / ElseIf / Else⟧
+    Else ⟦Return A, B or C with If / ElseIf / Else⟧
+        Grade = "C" ⟦Return A, B or C with If / ElseIf / Else⟧
+    End If ⟦Return A, B or C with If / ElseIf / Else⟧
+End Function
+
+Function Bonus(salary As Double, g As String) As Double
+    If g = "A" Then ⟦Return the bonus for the grade (0 for C)⟧
+        Bonus = salary * ${vb(pA)} ⟦Return the bonus for the grade (0 for C)⟧
+    ElseIf g = "B" Then ⟦Return the bonus for the grade (0 for C)⟧
+        Bonus = salary * ${vb(pB)} ⟦Return the bonus for the grade (0 for C)⟧
+    End If                                ' for C the function keeps its start value 0 ⟦Return the bonus for the grade (0 for C)⟧
+End Function
+
+Sub Evaluate()
+    Dim r As Long
+    Dim g As String
+    Dim total As Double
+    r = 2 ⟦*⟧
+    Do While Cells(r, 1) <> "" ⟦For every person: grade into D, bonus into E, add up⟧
+        g = Grade(Cells(r, 2)) ⟦For every person: grade into D, bonus into E, add up⟧
+        Cells(r, 4) = g ⟦For every person: grade into D, bonus into E, add up⟧
+        Cells(r, 5) = Bonus(Cells(r, 3), g) ⟦For every person: grade into D, bonus into E, add up⟧
+        total = total + Cells(r, 5) ⟦For every person: grade into D, bonus into E, add up⟧
+        r = r + 1 ⟦For every person: grade into D, bonus into E, add up⟧
+    Loop ⟦For every person: grade into D, bonus into E, add up⟧
+    Cells(2, 7) = total ⟦Write the total into G2⟧
+End Sub`,
+    checks: [
+      { k: 'func', name: 'Grade', cases: [[hi], [hi - 1], [mid], [mid - 1], [ri(0, 100)], [100]] },
+      { k: 'func', name: 'Bonus', cases: [[ri(30, 90) * 1000, 'A'], [ri(30, 90) * 1000, 'B'], [ri(30, 90) * 1000, 'C']] },
+      { k: 'cells', ref: 'A1:G' + (n + 4) },
+      { k: 'uses', funcs: 2 },
+    ],
+    hints: ['Check the highest grade first: If score >= ' + hi + ' … ElseIf score >= ' + mid + ' … Else. A function returns by assigning to its own name; a Double function that assigns nothing returns 0.', 'g = Grade(Cells(r, 2)), Cells(r, 4) = g, Cells(r, 5) = Bonus(Cells(r, 3), g), inside Do While Cells(r, 1) <> "".'],
+    explain: 'Each rule lives in one function, so the macro reads like the task: grade, then bonus, then add up. The grade is kept in a variable and handed to the bonus function. ElseIf is only tested when the first condition failed, so the order of the thresholds matters; ">=" makes a score of exactly ' + hi + ' an A.',
+    bugs: [
+      ['If score >= ' + hi + ' Then', 'If score > ' + hi + ' Then', 'A score of exactly ' + hi + ' must be an A: > leaves it out.'],
+      ['Bonus = salary * ' + vb(pA), 'Bonus = ' + vb(pA), 'The bonus is the rate, not the rate times the salary.'],
+      ['        total = total + Cells(r, 5)\n', '', 'The bonuses are never added up: G2 stays 0.'],
+      ['Cells(r, 5) = Bonus(Cells(r, 3), g)', 'Cells(r, 5) = Bonus(Cells(r, 2), g)', 'The bonus is computed on the score, not on the salary.'],
+    ],
+  };
+} };
+
 /* ---------------------------------------------------------------- 7 Model as calculator */
 function taxTable() {
   const m = ri(4, 6);
@@ -1400,11 +1693,14 @@ End Sub`,
 const BUGGY = (): Family[] => FAMILIES.filter(f => f.key !== 'c5.fix');
 const c5Fix: Family = { key: 'c5.fix', chapter: '5', name: 'Find and fix the bug', level: 2, make: () => pick(BUGGY()).make() };
 
-export const FAMILIES: Family[] = [c1Value, c2Copy, c2Sheets, c3Loop, c3Signal, c3Count, c3Nested, c3Until, c4Array, c4Strings, c4Redim, c5Fix, c6If, c6Call, c6Udf, c6Wf, c7Tax, c7Batch, c8Draw, c8Fill, c8Boot, c9Ratio, c9Matrix, c9Port, c10Report, c11Csv];
+export const FAMILIES: Family[] = [c1Value, c2Copy, c2Sheets, c3Loop, c3Signal, c3Count, c3Nested, c3Until, c4Array, c4Strings, c4Redim, c5Fix, c6If, c6Call, c6Udf, c6Wf, c6Modular, c6Args, c6OwnFn, c7Tax, c7Batch, c8Draw, c8Fill, c8Boot, c9Ratio, c9Matrix, c9Port, c10Report, c11Csv];
 
+/** The number of arguments in a procedure's first line. */
+const argc = (sig: string) => (/\(([^)]*)\)/.exec(sig)?.[1] ?? '').split(',').filter(x => x.trim()).length;
 /**
- * The from-scratch start: an empty module with the procedures the check calls named in a comment. Procedures the task
- * hands over finished (no marker in the model solution, such as a given helper sub or a Test sub) stay.
+ * The from-scratch start: an empty module that names in a comment what the check needs (names are free). Procedures
+ * the task hands over finished (no marker in the model solution, such as a given helper sub) stay, unless they call a
+ * procedure the user names.
  */
 export function scratchStart(t: Pick<CodeTask, 'macro' | 'checks'>, sol: string): string {
   const need = new Set<string>();
@@ -1422,12 +1718,13 @@ export function scratchStart(t: Pick<CodeTask, 'macro' | 'checks'>, sol: string)
     cur.push(line.replace(/\s+$/, ''));
     if (MARK.test(line)) marked = true;
     if (tail.test(line)) {
-      if (!marked && !need.has(name)) given.push(cur.join('\n'));
-      else if (need.has(name)) sigs.push(sig);
+      // A finished procedure stays, unless it calls one the user names freely (a Test sub would break).
+      if (!marked && !need.has(name)) { if (![...need].some(n => new RegExp('\\b' + n + '\\b', 'i').test(cur!.slice(1).join('\n')))) given.push(cur.join('\n')); }
+      else if (need.has(name)) sigs.push(/^\s*Sub/i.test(sig) ? 'a Sub without arguments that runs the task, like ' + sig : 'a Function with ' + argc(sig) + (argc(sig) === 1 ? ' argument' : ' arguments') + ', like ' + sig);
       cur = null;
     }
   }
-  return "' Write every line yourself, declarations included.\n' The check calls:\n" + sigs.map(s => "'   " + s).join('\n') + '\n\n' +
+  return "' Write every line yourself, declarations included. The names are up to you.\n' Needed:\n" + sigs.map(s => "'   " + s).join('\n') + '\n\n' +
     (given.length ? "' Given, do not change:\n" + given.join('\n\n') + '\n' : '');
 }
 

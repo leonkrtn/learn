@@ -1762,7 +1762,11 @@ function runSync(gen, opts) {
       const r = gen.next(send); send = undefined;
       if (r.done) return { ok: true, value: r.value, steps, scope: last };
       const ev = r.value;
-      if (ev.t === 'stmt') { last = ev.scope; if (++steps > max) return { ok: false, timeout: true, steps, scope: last }; }
+      if (ev.t === 'stmt') {
+        last = ev.scope;
+        if (opts.enter && ev.scope && ev.scope.proc && ev.line === ev.scope.proc.line && !ev.end) opts.enter.add(ev.scope.proc.l);   // procedures entered
+        if (++steps > max) return { ok: false, timeout: true, steps, scope: last };
+      }
       else if (ev.t === 'msgbox') { if (opts.msgs) opts.msgs.push(ev.text); send = ev.confirm ? true : 1; }
       else if (ev.t === 'input') send = opts.inputs && opts.inputs.length ? opts.inputs.shift() : '';
       else if (ev.t === 'file') send = ev.files.length ? ev.files[0] : false;

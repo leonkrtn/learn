@@ -207,9 +207,28 @@ test('VBA trainer: every code task family is solved by its model solution and no
         const sol = check(t, t.solution);
         assert.ok(sol.ok, `${fam.key} ${t.mode}: model solution fails: ` + sol.items.filter(i => !i.ok).map(i => i.title + ' ' + i.detail).join(' | '));
         assert.ok(!check(t, t.starter).ok, `${fam.key} ${t.mode}: start code already passes`);
+        if (k === 0) {
+          // Names are free: the model solution with every procedure renamed passes too.
+          let renamed = t.solution;
+          for (const m of t.solution.matchAll(/^(?:Sub|Function) (\w+)/gm)) renamed = renamed.replace(new RegExp('\\b' + m[1] + '\\b', 'g'), 'My' + m[1]);
+          const rn = check(t, renamed);
+          assert.ok(rn.ok, `${fam.key} ${t.mode}: renamed solution fails: ` + rn.items.filter(i => !i.ok).map(i => i.title + ' ' + i.detail).join(' | '));
+        }
         assert.equal(t.hints.length, 2, fam.key + ': two hints');
       }
     }
+  }
+});
+
+test('VBA trainer: tasks that ask for own subs and functions reject code written inline', async () => {
+  const { FAMILIES, makeTask } = await import('../subjects/pif/extra/tasks');
+  const { check } = await import('../subjects/pif/extra/check');
+  for (let k = 0; k < 6; k++) {
+    const t = makeTask(FAMILIES.find(f => f.key === 'c6.ownfn')!, 'partial');
+    if (!t.solution.includes('DiscountFactor(rate, t)')) continue;
+    const inline = t.solution.replace('DiscountFactor(rate, t)', '1 / (1 + rate) ^ t').replace('PresentValue(cf, rate, t)', 'cf / (1 + rate) ^ t');
+    const r = check(t, inline);
+    assert.ok(!r.ok && r.items.some(i => !i.ok && /functions of your own/.test(i.title)), 'inline NPV passes the structure check');
   }
 });
 
