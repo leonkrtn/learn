@@ -85,6 +85,13 @@ const ifd: SubjectModule = {
     lede: 'Every exercise of the problem sets, practice exercises, sample exam and sample quiz, grouped by sheet, with new numbers each time and a worked solution per question.',
     icon: 'sheet',
     load: () => import('./extra/app'),
+  }, {
+    key: 'group',
+    label: 'Group work',
+    title: 'Group work',
+    lede: 'What Group 41 did in the Dixon Corp. and Real Options assignments: method, assumptions, reasoning and key results as a quiz, with a summary to read before the exam.',
+    icon: 'notes',
+    load: () => import('./extra/group-app'),
   }],
 };
 

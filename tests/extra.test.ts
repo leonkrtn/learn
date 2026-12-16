@@ -322,6 +322,53 @@ test('Investment and Financing Decisions exercise sheets: the models reproduce t
   assert.ok(fl2.sellNow); near(fl2.value, 750000, 1e-9, 'sell now');
 });
 
+test('Investment and Financing Decisions group work: every part gives valid questions and the models match the reports', async () => {
+  const G = await import('../subjects/ifd/extra/group-cases');
+  const M = await import('../subjects/ifd/extra/group-models');
+  const { UNITS } = await import('../subjects/ifd/extra/kit');
+  assert.equal(new Set(G.SECTIONS.map(s => s.id)).size, G.SECTIONS.length, 'duplicate part ids');
+  const cases = [...G.SECTIONS.map(s => s.gen()), G.mixed(10)];
+  for (let k = 0; k < 50; k++) cases.push(G.SECTIONS[k % G.SECTIONS.length].gen());
+  for (const c of cases) {
+    assert.ok(c.qs.length >= 5, c.fam + ': too few questions');
+    c.qs.forEach((q, i) => {
+      assert.ok(q.subs.length > 0, `${c.fam} question ${i + 1}: no answers`);
+      for (const s of q.subs) {
+        if (s.k === 'num') {
+          assert.ok(Number.isFinite(s.ans), `${c.fam} question ${i + 1}: ${s.label} = ${s.ans}`);
+          assert.ok(s.unit in UNITS, `${c.fam} question ${i + 1}: unknown unit ${s.unit}`);
+        } else {
+          assert.ok(s.correct >= 0 && s.correct < s.opts.length, `${c.fam} question ${i + 1}: correct option`);
+          assert.equal(new Set(s.opts).size, s.opts.length, `${c.fam} question ${i + 1}: duplicate options`);
+        }
+      }
+      assert.ok(!/NaN|undefined|Infinity|\[object/.test(c.intro + q.text + q.sol), `${c.fam} question ${i + 1}: bad value in the text`);
+    });
+  }
+  assert.ok(!/NaN|undefined/.test(G.SUMMARY));
+  const near = (x: number, y: number, tol: number, what: string) => assert.ok(Math.abs(x - y) <= tol, `${what}: ${x} vs ${y}`);
+  // Problem 3: Tables 1 to 3 of the report.
+  const [A, B, C] = M.MARKETS, a = M.marketModel(A), b = M.marketModel(B), c = M.marketModel(C);
+  near(a.now, 14.29, 0.005, 'A now'); near(b.now, 23.57, 0.005, 'B now'); near(c.now, 5.24, 0.005, 'C now');
+  near(a.wait, 10.66, 0.005, 'A wait'); near(b.wait, 13.73, 0.005, 'B wait'); near(c.wait, 0.66, 0.005, 'C wait');
+  near(M.strategyValue([A], [B]), 51.59, 0.005, 'A now, B later'); near(M.strategyValue([B], [A]), 48.51, 0.005, 'B now, A later');
+  near(M.strategyValue([C], [A, B]), 67.48, 0.005, 'C now'); near(M.strategyValue([A], [B, C]), 57.48, 0.005, 'A now, B and C later');
+  near(M.strategyValue([A, B, C], []), 43.10, 0.005, 'all now');
+  // Problem 2: Tables 4 to 6.
+  const r1 = M.roundModel(M.ROUNDS[0]), r2 = M.roundModel(M.ROUNDS[1]), r3 = M.roundModel(M.ROUNDS[2]);
+  near(r1.atDate, 112.3, 0.05, 'round 1 inflows'); near(r2.S, 147.7, 0.05, 'S2'); near(r2.PVX, 216.0, 0.05, 'PV(X2)');
+  near(r3.S, 194.2, 0.05, 'S3'); near(r3.PVX, 335.8, 0.05, 'PV(X3)'); near(r3.npvAt, -0.9, 0.05, 'round 3 NPV');
+  [[0.4, 22.0, -10.7], [0.5, 32.1, -0.6], [0.6, 42.3, 9.6]].forEach(([s, call, val]) => {
+    const e = M.expandModel(s); near(e.call.c, call, 0.05, 'call at ' + s); near(e.value, val, 0.05, 'rounds 1 + 2 at ' + s);
+  });
+  near(M.callPV(r3.S, r3.PVX, 0.5 * Math.sqrt(6)).c, 61.2, 0.05, 'call on round 3');
+  // Dixon: break-even probabilities and the $0.76 per dollar.
+  near(-M.DIXON.npv / M.DIXON.lam, 0.354, 0.0005, 'break-even p');
+  near(-(M.DIXON.npv + M.DIXON.pvts) / M.DIXON.lam, 0.091, 0.0005, 'break-even p with the bond');
+  near(M.dixonPerDollar().perDollar, 0.76, 0.005, 'NPV per dollar');
+  near(12 + M.DIXON.npv / 1000 / M.dixonPerDollar().perDollar, 9.53, 0.01, 'maximum price');
+});
+
 test('shared case renderer reads comma and point input within the 2% tolerance', async () => {
   const C = await import('../lib/extra-cases');
   assert.equal(C.parseNum('1.234,5'), 1234.5);
