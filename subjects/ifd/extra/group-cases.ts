@@ -5,6 +5,8 @@
    others are the reports' figures. Choice options are shuffled on every render. */
 import type { Case, CaseQ } from '@/lib/extra-cases';
 import { DIXON, MARKETS, ROUNDS, callPV, dixonExpected, dixonPerDollar, expandModel, marketModel, roundModel, strategyValue } from './group-models';
+import { dixonConcepts, roConcepts } from './group-concepts';
+import { expandCase, testMarket, transferApv } from './group-transfer';
 import { F, b, mc, num, p, q, table, tf, ul } from './kit';
 
 export type Section = { id: string; name: string; gen: () => Case };
@@ -464,12 +466,20 @@ export const GROUPS: { id: string; name: string; sections: Section[] }[] = [
     { id: 'ro.expand', name: 'Problem 2 (a): rounds 1 and 2', gen: roExpand },
     { id: 'ro.round3', name: 'Problem 2 (b): round 3', gen: roRound3 },
   ] },
+  { id: 'more', name: 'Concepts and transfer', sections: [
+    { id: 'concepts.dixon', name: 'Dixon: concepts and what-ifs', gen: dixonConcepts },
+    { id: 'concepts.ro', name: 'Real options: concepts and what-ifs', gen: roConcepts },
+    { id: 'transfer.apv', name: 'Transfer: comparables, APV, technology option', gen: transferApv },
+    { id: 'transfer.market', name: 'Transfer: choose the test market', gen: testMarket },
+    { id: 'transfer.expand', name: 'Transfer: option to expand', gen: expandCase },
+  ] },
 ];
 export const SECTIONS: Section[] = GROUPS.flatMap(g => g.sections);
 
-/** n questions drawn from every section, each with its section's name in front. */
+/** n questions drawn from every section except the transfer cases (whose questions need their own case text), each
+    with its section's name in front. */
 export function mixed(n = 10): Case {
-  const all = SECTIONS.flatMap(s => { const c = s.gen(); return c.qs.map(x => ({ ...x, text: `<span class="from">${c.title}</span>${x.text}` })); });
+  const all = SECTIONS.filter(s => !s.id.startsWith('transfer.')).flatMap(s => { const c = s.gen(); return c.qs.map(x => ({ ...x, text: `<span class="from">${c.title}</span>${x.text}` })); });
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
   return { fam: 'mixed', title: 'Mixed questions from both assignments', intro: p(MIL + ' Market amounts in problem 3 are in dollars.'), qs: all.slice(0, n) };
 }
