@@ -78,6 +78,14 @@ const ifd: SubjectModule = {
   // Wrong answers on a practice question link to the theory page of its lecture.
   theory: THEORY.map(p => ({ ...p, types: [...p.types, ...problemSets.filter(s => s.topic === p.topic).flatMap(s => s.types.map(t => t.key))] })),
   answerNote: 'Enter numbers without units. Amounts in millions where the question says so (72 for €72 million). Returns may be entered as 15.6 or 0.156. Decimal comma and decimal point both work.',
+  extras: [{
+    key: 'sheets',
+    label: 'Exercise sheets',
+    title: 'Exercise sheets',
+    lede: 'Every exercise of the problem sets, practice exercises, sample exam and sample quiz, grouped by sheet, with new numbers each time and a worked solution per question.',
+    icon: 'sheet',
+    load: () => import('./extra/app'),
+  }],
 };
 
 export default ifd;
