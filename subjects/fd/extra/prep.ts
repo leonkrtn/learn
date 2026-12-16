@@ -3,103 +3,17 @@
    IV, about two hours) and grades everything when it is handed in. Progress stays in this browser (localStorage).
    Rendered into a shadow root with the site's tokens (lib/extra.ts). */
 import { EXTRA_CSS } from '../../../lib/extra';
-import { AREAS, F, FAMILIES, mockExam, type Case, type Sub } from './prep-cases';
-import { isOk, parseNum } from './hedging';
+import { CASE_CSS, renderCase as renderShared, type UnitSpec } from '../../../lib/extra-cases';
+import { AREAS, F, FAMILIES, mockExam, type Case } from './prep-cases';
 import { CSS } from './prep-style';
 
 const KEY = 'fd-exam-prep';
 type Stats = { fam: Record<string, { n: number; ok: number; of: number }>; mocks: { at: number; ok: number; of: number; min: number }[] };
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
-const UNIT: Record<string, string> = { eur: '€', n: '', pct: '%', m: '€ m', msh: 'm sh.' };
-
-/** Correct answer as text. */
-function answerText(s: Sub): string {
-  if (s.k === 'mc') return String.fromCharCode(65 + s.correct) + ': ' + s.opts[s.correct];
-  const d = s.d ?? (Math.abs(s.ans) < 1 && s.unit !== 'pct' ? 4 : 2);
-  return (s.unit === 'eur' ? (s.ans < 0 ? '−€' : '€') + F(Math.abs(s.ans), d) : F(s.ans, d) + (UNIT[s.unit] ? ' ' + UNIT[s.unit] : ''));
-}
-
-type Tally = { ok: number; of: number };
-type Rendered = { el: HTMLElement; check: () => Tally; onTally: (f: (t: Tally) => void) => void };
-
-/** Renders one case; `heading` is "Group I" in the mock exam. */
-function renderCase(c: Case, heading: string, opts: { perQuestion: boolean }): Rendered {
-  const el = document.createElement('section');
-  el.className = 'case';
-  el.innerHTML = `<header class="ch"><span class="grp">${heading}</span><h3>${c.title}</h3></header><div class="intro">${c.intro}</div><ol class="qs"></ol>`;
-  const list = el.querySelector('.qs')!;
-  type Item = { sub: Sub; get: () => number | null; mark: (ok: boolean) => void };
-  const graders: (() => Tally & { fresh: boolean })[] = [];
-  c.qs.forEach((q, qi) => {
-    const li = document.createElement('li');
-    li.className = 'q';
-    li.innerHTML = `<div class="qt">${q.text}</div><div class="subs"></div>` +
-      (opts.perQuestion ? `<div class="qa"><button class="btn ghost small chk">Check</button><button class="linkbtn show">Show solution</button></div>` : '') +
-      `<div class="qsol" hidden><h4>Solution</h4>${q.sol}${q.fig || ''}</div>`;
-    const box = li.querySelector('.subs')!;
-    const items: Item[] = q.subs.map((s, si) => {
-      const row = document.createElement('div');
-      if (s.k === 'num') {
-        row.className = 'sub';
-        row.innerHTML = `<label class="lab" for="i${qi}-${si}">${s.label}</label><span class="inp"><input id="i${qi}-${si}" class="num" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="unit">${UNIT[s.unit]}</span></span><span class="corr"></span>`;
-        box.appendChild(row);
-        const inp = row.querySelector('input')!, corr = row.querySelector('.corr')!;
-        return {
-          sub: s,
-          get: () => { const x = parseNum(inp.value); return Number.isFinite(x) ? x : null; },
-          mark: ok => { inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok); corr.textContent = ok ? '' : 'Answer: ' + answerText(s); },
-        };
-      }
-      row.className = 'sub mcq';
-      row.innerHTML = (s.label ? `<div class="lab">${s.label}</div>` : '') + `<ul class="choice-list" role="radiogroup">${s.opts.map((o, i) => `<li role="radio" aria-checked="false" tabindex="0" data-i="${i}"><i class="letter">${String.fromCharCode(65 + i)}</i><span>${o}</span></li>`).join('')}</ul>`;
-      box.appendChild(row);
-      let sel = -1, locked = false;
-      const lis = [...row.querySelectorAll('li')];
-      const choose = (i: number) => { if (locked) return; sel = i; lis.forEach((x, j) => { x.classList.toggle('sel', j === i); x.setAttribute('aria-checked', String(j === i)); }); };
-      lis.forEach((x, i) => {
-        x.addEventListener('click', () => choose(i));
-        x.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(i); } });
-      });
-      return {
-        sub: s,
-        get: () => (sel < 0 ? null : sel),
-        mark: ok => { locked = true; lis.forEach((x, j) => { x.classList.remove('sel'); x.classList.toggle('right', j === s.correct); x.classList.toggle('wrong', !ok && j === sel); }); },
-      };
-    });
-    const sol = li.querySelector('.qsol') as HTMLElement, btn = li.querySelector('.chk') as HTMLButtonElement | null;
-    let done = false;
-    const grade = () => {
-      if (done) return { ok: 0, of: 0, fresh: false };
-      done = true;
-      let ok = 0;
-      for (const it of items) {
-        const v = it.get();
-        const good = v != null && (it.sub.k === 'num' ? isOk(it.sub.ans, it.sub.unit === 'pct' ? 'pct' : it.sub.unit, v) : v === it.sub.correct);
-        it.mark(good);
-        if (good) ok++;
-      }
-      sol.hidden = false;
-      li.querySelectorAll('input').forEach(i => { (i as HTMLInputElement).readOnly = true; });
-      li.querySelector('.qa')?.remove();
-      return { ok, of: items.length, fresh: true };
-    };
-    graders.push(grade);
-    if (btn) {
-      btn.addEventListener('click', () => { const g = grade(); onQ(g.ok, g.of); });
-      li.querySelector('.show')!.addEventListener('click', () => { const g = grade(); onQ(g.ok, g.of); });
-      li.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') btn.click(); });
-    }
-    list.appendChild(li);
-  });
-  let tally: Tally = { ok: 0, of: 0 };
-  const listeners: ((t: Tally) => void)[] = [];
-  function onQ(ok: number, of: number) { if (!of) return; tally = { ok: tally.ok + ok, of: tally.of + of }; listeners.forEach(f => f(tally)); }
-  return {
-    el,
-    check: () => { for (const g of graders) { const r = g(); if (r.fresh) onQ(r.ok, r.of); } return tally; },
-    onTally: f => { listeners.push(f); },
-  };
-}
+const UNITS: Record<string, UnitSpec> = {
+  eur: { label: '€', pre: '€' }, n: { label: '' }, pct: { label: '%', suf: '%' }, m: { label: '€ m', suf: '€ m' }, msh: { label: 'm sh.', suf: 'm sh.' },
+};
+const renderCase = (c: Case, heading: string, opts: { perQuestion: boolean }) => renderShared(c, heading, { ...opts, units: UNITS });
 
 const SHELL = `<div class="wrap prep">
   <nav class="tabs" role="tablist"><button data-tab="practice" class="on">Practice a group</button><button data-tab="mock">Mock exam</button><button data-tab="stats">Statistics</button></nav>
@@ -107,7 +21,7 @@ const SHELL = `<div class="wrap prep">
 </div>`;
 
 export function mount(root: ShadowRoot): () => void {
-  root.innerHTML = `<style>${EXTRA_CSS}${CSS}</style>` + SHELL;
+  root.innerHTML = `<style>${EXTRA_CSS}${CASE_CSS}${CSS}</style>` + SHELL;
   const view = root.querySelector('#view') as HTMLElement;
   let ST: Stats = { fam: {}, mocks: [] };
   try { ST = { ...ST, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* fresh */ }

@@ -4,16 +4,13 @@
    the case's own inputs; solutions show the working with those numbers. Areas follow the exam: forwards, futures and
    swaps; option prices, parity and strategies; binomial trees; structured products and hedging. */
 import { chance, pick, rint, roundTo, rstep, shuffle } from '../../../lib/engine/gen-helpers';
-import { numPrefs } from '../../../lib/numfmt';
+import { F, type Case, type CaseQ, type McSub, type NumSub } from '../../../lib/extra-cases';
 import { bs, binom, fwdBookDraw, divNodeDraw, strikeNear } from '../generators';
 import { greeks } from '../greeks';
 
 export type Unit = 'eur' | 'n' | 'pct' | 'm' | 'msh';
-export type NumSub = { k: 'num'; label: string; ans: number; unit: Unit; d?: number };
-export type McSub = { k: 'mc'; label?: string; opts: string[]; correct: number };
-export type Sub = NumSub | McSub;
-export type CaseQ = { text: string; subs: Sub[]; sol: string; fig?: string };
-export type Case = { fam: string; title: string; intro: string; qs: CaseQ[] };
+export type { Case, CaseQ, McSub, NumSub, Sub } from '../../../lib/extra-cases';
+export { F };
 export type AreaId = 'fwd' | 'opt' | 'tree' | 'struct';
 export type Family = { id: string; area: AreaId; name: string; gen: () => Case };
 
@@ -28,14 +25,6 @@ export const AREAS: { id: AreaId; name: string }[] = [
 // Formatting (decimal comma when the user chose it under Settings → Display)
 // ---------------------------------------------------------------------------------------------------------------
 
-const comma = () => { try { return numPrefs().sep === 'comma'; } catch { return false; } };
-/** A number with d decimals, thousands spaced, a real minus sign. */
-export function F(x: number, d = 2): string {
-  if (!Number.isFinite(x)) return String(x);
-  if (Math.abs(x) < 0.5 * 10 ** -d) x = 0;
-  const [i, f] = Math.abs(x).toFixed(d).split('.');
-  return (x < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (f ? (comma() ? ',' : '.') + f : '');
-}
 /** Up to d decimals, trailing zeros dropped (for inputs such as 0.5 or 12). */
 export const Fs = (x: number, d = 2) => { const s = F(x, d); return s.includes(',') || s.includes('.') ? s.replace(/[.,]?0+$/, '') : s; };
 export const E = (x: number, d = 2) => (x < 0 ? '−€' : '€') + F(Math.abs(x), d);

@@ -251,3 +251,83 @@ test('VBA trainer: every knowledge question family gives valid questions', async
   }
   for (let c = 1; c <= 13; c++) assert.ok(chapters.has(String(c)), 'no knowledge questions for chapter ' + c);
 });
+
+test('Investment and Financing Decisions exercise sheets: every exercise gives finite answers and valid choices', async () => {
+  const { FAMILIES, SHEETS } = await import('../subjects/ifd/extra/cases');
+  const { UNITS } = await import('../subjects/ifd/extra/kit');
+  assert.equal(new Set(FAMILIES.map(f => f.id)).size, FAMILIES.length, 'duplicate exercise ids');
+  assert.equal(SHEETS.length, 9);
+  for (const f of FAMILIES) {
+    for (let k = 0; k < 300; k++) {
+      const c = f.gen();
+      assert.equal(c.fam, f.id);
+      assert.ok(c.qs.length >= 2, f.id + ': too few questions');
+      c.qs.forEach((q, i) => {
+        assert.ok(q.subs.length > 0, `${f.id} question ${i + 1}: no answers`);
+        for (const s of q.subs) {
+          if (s.k === 'num') {
+            assert.ok(Number.isFinite(s.ans), `${f.id} question ${i + 1}: ${s.label} = ${s.ans}`);
+            assert.ok(s.unit in UNITS, `${f.id} question ${i + 1}: unknown unit ${s.unit}`);
+          } else {
+            assert.ok(s.correct >= 0 && s.correct < s.opts.length, `${f.id} question ${i + 1}: correct option`);
+            assert.equal(new Set(s.opts).size, s.opts.length, `${f.id} question ${i + 1}: duplicate options ${s.opts.join(' | ')}`);
+          }
+        }
+        assert.ok(!/NaN|undefined|Infinity|\[object/.test(c.intro + q.text + q.sol), `${f.id} question ${i + 1}: bad value in the text`);
+      });
+    }
+  }
+});
+
+test('Investment and Financing Decisions exercise sheets: the models reproduce the sheets’ numbers', async () => {
+  const E = await import('../subjects/ifd/extra/sheet-exam');
+  const { abandonModel } = await import('../subjects/ifd/extra/sheet-budgeting');
+  const near = (a: number, x: number, tol: number, what: string) => assert.ok(Math.abs(a - x) <= tol, `${what}: ${a} vs ${x}`);
+  // Intergalactic merger: 12m shares at €8, 4m at €6, savings €0.5m a year at 10%, 60% to the target.
+  const s = E.synergyModel({ nA: 12, PA: 8, nB: 4, PB: 6, save: 0.5, r: 0.1, share: 0.6 });
+  near(s.maxCash, 7.25, 1e-9, 'max cash'); near(s.maxX, 3.625, 1e-9, 'max shares'); near(s.postMax, 8, 1e-9, 'price');
+  near(s.cash, 6.75, 1e-9, 'cash at 60%'); near(s.x, 12 * 27 / 98, 1e-9, 'shares at 60%'); near(s.post, 125 / (12 + 12 * 27 / 98), 1e-9, 'price at 60%');
+  // In the eye of the storm: rU = 4.5% + 1.75 × 6% = 15%, two shares per SkyBolt share.
+  const st = E.stormModel({ fA: 400, gA: 0.02, DA: 500, nA: 100, fB: 300, gB: 0.025, DB: 400, nB: 40, syn: 0.08, k: 2, rf: 0.045, mrp: 0.06, bU: 1.75 });
+  near(st.VA, 3076.92, 0.01, 'V Thunder'); near(st.VB, 2400, 1e-6, 'V SkyBolt'); near(st.P, 27.86, 0.01, 'post-merger price');
+  near(st.PB, 50, 1e-9, 'SkyBolt price'); near(st.prem, 5.72, 0.01, 'premium'); near(st.offer, 55.72, 0.01, 'cash equivalent');
+  // When raptors unite: €40 and €25, target worth €500m, synergies €150m.
+  const rp = E.raptorModel({ PA: 40, PB: 25, VB: 500, S: 150 });
+  near(rp.ratio, 0.8125, 1e-9, 'max ratio'); near(rp.maxCash, 32.5, 1e-9, 'max cash');
+  // SkyHaven: FCF 30, rU 10%, division 500, NPV 41.44; APV with 300/250/200 outstanding; 50/50 leverage.
+  const sky = E.skyModel({ inv: 15, ar: 20, ppe: 70, ap: 10, ebit: 50, g: 0.04, capexPct: 0.1, depPct: 0.06, tau: 0.35, price: 436, loss: 20, lossYears: 2, rf: 0.04, mrp: 0.05, bU: 1.2, loan: 300, repay: [50, 50, 200], dv: 0.5 });
+  near(sky.fcf, 30, 1e-9, 'FCF'); near(sky.V, 500, 1e-6, 'division'); near(sky.npv, 41.44, 0.01, 'NPV');
+  near(sky.pvts, 9.76, 0.01, 'PV tax shields'); near(sky.apv, 51.2, 0.01, 'APV'); near(sky.wacc, 0.093, 1e-9, 'WACC'); near(sky.npvL, 107.26, 0.02, 'NPV at 50% debt');
+  // EcoVale: NPVs 21.4 and 7.8; pooled equity and debt.
+  const eco = E.startupModel({ p: 0.6, GH: 50, GL: 12, FH: 30, FL: 8, I: 13.4, q: 0.3 });
+  near(eco.npvG, 21.4, 1e-9, 'NPV green'); near(eco.npvF, 7.8, 1e-9, 'NPV flashy'); near(eco.alpha, 13.4 / 25.28, 1e-9, 'alpha');
+  near(eco.face, 16.2, 1e-6, 'face value'); near(eco.dG, 20.28, 1e-6, 'green with debt'); near(eco.dF, 8.28, 1e-6, 'flashy with debt');
+  // AlphaSteel: 3-for-7 at €40 on €50; 500 shares.
+  const al = E.rightsMnModel({ N: 10, P0: 50, m: 3, n: 7, X: 40, hold: 500 });
+  near(al.post, 47, 1e-9, 'price after'); near(al.sale, 1500, 1e-9, 'rights of 500 shares');
+  // Shelby: 7m shares at $40, five rights buy a share at $30: a right is worth $1.67.
+  near(E.rightsMnModel({ N: 7, P0: 40, m: 1, n: 5, X: 30, hold: 1 }).right, 1.67, 0.005, 'Shelby right');
+  // Medigenix: €100m, €6m now; 8/6/4 at 25/50/25%; 5%. Indifference at a 5% pessimistic probability.
+  const md = E.waitModel({ I: 100, C0: 6, C: [8, 6, 4], p: [0.25, 0.5, 0.25], r: 0.05 });
+  near(md.now, 20, 1e-9, 'invest now'); near(md.wait, 25 / 1.05, 1e-9, 'wait'); near(md.qStar, 0.05, 1e-9, 'indifference');
+  // Bumble: 50m shares at $43, closing at $70.31.
+  near(E.moneyLeft(50, 43, 70.31), 1365.5, 1e-6, 'money left on the table');
+  // Ilex: −485, 138.1, 286.25 and an NPV of −4.54.
+  const il = E.ilexModel({ I: 400, S1: 850, g: 0.03, cogs: 0.7, sga: 100, T: 4, resale: 65, nwc: 0.1, tau: 0.35, rent: 3, r: 0.14 });
+  near(il.fcf[0], -485, 1e-9, 'FCF 0'); near(il.fcf[2], 138.1, 0.01, 'FCF 2'); near(il.fcf[4], 286.25, 0.01, 'FCF 4'); near(il.npv, -4.54, 0.01, 'NPV');
+  // Flowline: $950k revenue, +10% or −3%, costs $900k, sale $750k, 10%; then +3% or −2%.
+  const fl = abandonModel({ R: 950000, cost: 900000, up: 0.1, dn: 0.03, p: 0.5, r: 0.1, S: 750000 });
+  assert.ok(!fl.sellNow); near(fl.vU, 1450000, 1e-6, 'keep if up'); near(fl.vD, 750000 / 1.1, 1e-6, 'sell if down');
+  const fl2 = abandonModel({ R: 950000, cost: 900000, up: 0.03, dn: 0.02, p: 0.5, r: 0.1, S: 750000 });
+  assert.ok(fl2.sellNow); near(fl2.value, 750000, 1e-9, 'sell now');
+});
+
+test('shared case renderer reads comma and point input within the 2% tolerance', async () => {
+  const C = await import('../lib/extra-cases');
+  assert.equal(C.parseNum('1.234,5'), 1234.5);
+  assert.equal(C.parseNum('$12.5'), 12.5);
+  assert.equal(C.parseNum('−0,25'), -0.25);
+  assert.ok(C.isOk(100, 'n', 101.9) && !C.isOk(100, 'n', 102.5));
+  assert.ok(C.isOk(12.5, 'pct', 0.125));
+  assert.equal(C.answerText({ k: 'num', label: '', ans: -2.5, unit: 'm' }, { m: { label: '€ m', pre: '€', suf: 'million' } }), '−€2.50 million');
+});
