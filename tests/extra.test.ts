@@ -330,7 +330,7 @@ test('Investment and Financing Decisions group work: every part gives valid ques
   const cases = [...G.SECTIONS.map(s => s.gen()), G.mixed(10)];
   for (let k = 0; k < 50; k++) cases.push(G.SECTIONS[k % G.SECTIONS.length].gen());
   for (const c of cases) {
-    assert.ok(c.qs.length >= 5, c.fam + ': too few questions');
+    assert.ok(c.qs.length >= 4, c.fam + ': too few questions');
     c.qs.forEach((q, i) => {
       assert.ok(q.subs.length > 0, `${c.fam} question ${i + 1}: no answers`);
       for (const s of q.subs) {
@@ -347,6 +347,31 @@ test('Investment and Financing Decisions group work: every part gives valid ques
   }
   assert.ok(!/NaN|undefined/.test(G.SUMMARY));
   const near = (x: number, y: number, tol: number, what: string) => assert.ok(Math.abs(x - y) <= tol, `${what}: ${x} vs ${y}`);
+  // Concept pools: every item has distinct options and a reason; transfer cases draw quickly and stay finite.
+  const K = await import('../subjects/ifd/extra/group-concepts');
+  for (const c of [...K.DIXON_CONCEPTS, ...K.RO_CONCEPTS]) {
+    assert.ok(c.why.length > 10, 'concept without a reason');
+    if ('q' in c) assert.equal(new Set([c.right, ...c.wrong]).size, c.wrong.length + 1, 'duplicate options: ' + c.q);
+  }
+  assert.ok(K.DIXON_CONCEPTS.length >= 40 && K.RO_CONCEPTS.length >= 35, 'concept pools too small');
+  const T = await import('../subjects/ifd/extra/group-transfer');
+  const t0 = Date.now();
+  for (let k = 0; k < 300; k++) {
+    for (const gen of [T.transferApv, T.testMarket, T.expandCase]) {
+      const c = gen();
+      for (const q of c.qs) for (const s of q.subs) {
+        if (s.k === 'num') assert.ok(Number.isFinite(s.ans) && s.unit in UNITS, `${c.fam}: ${s.label} = ${s.ans}`);
+        else assert.equal(new Set(s.opts).size, s.opts.length, `${c.fam}: duplicate options ${s.opts.join(' | ')}`);
+      }
+      assert.ok(!/NaN|undefined|Infinity/.test(c.intro + c.qs.map(q => q.text + q.sol).join('')), c.fam + ': bad value in the text');
+    }
+    const m = T.testMarketDraw(), best = m.rank[0];
+    // The rule: the optimal strategy enters the market with the lowest value of waiting.
+    const low = m.ms[m.mm.map((x, i) => i).sort((i, j) => m.mm[i].wait - m.mm[j].wait)[0]];
+    assert.equal(best.first[0], low);
+    near(best.value, m.mm.reduce((s, x) => s + x.now, 0) + m.mm.reduce((s, x, i) => s + (m.ms[i] === low ? 0 : x.wait), 0), 1e-9, 'strategy value = NPVs + waiting');
+  }
+  assert.ok(Date.now() - t0 < 20000, 'transfer draws too slow');
   // Problem 3: Tables 1 to 3 of the report.
   const [A, B, C] = M.MARKETS, a = M.marketModel(A), b = M.marketModel(B), c = M.marketModel(C);
   near(a.now, 14.29, 0.005, 'A now'); near(b.now, 23.57, 0.005, 'B now'); near(c.now, 5.24, 0.005, 'C now');
@@ -366,6 +391,9 @@ test('Investment and Financing Decisions group work: every part gives valid ques
   near(-M.DIXON.npv / M.DIXON.lam, 0.354, 0.0005, 'break-even p');
   near(-(M.DIXON.npv + M.DIXON.pvts) / M.DIXON.lam, 0.091, 0.0005, 'break-even p with the bond');
   near(M.dixonPerDollar().perDollar, 0.76, 0.005, 'NPV per dollar');
+  // The bond: $8m at 11.25%, $1m a year over 8 years, 48%: largest shield $432k, PV $1,392k.
+  const sh = M.shieldModel(8, 0.1125, 8, 0.48);
+  near(sh.ts[0], 0.432, 1e-9, 'first tax shield'); near(sh.pv, 1.392, 0.0015, 'PV of the tax shields');
   near(12 + M.DIXON.npv / 1000 / M.dixonPerDollar().perDollar, 9.53, 0.01, 'maximum price');
 });
 

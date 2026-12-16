@@ -24,6 +24,10 @@ const SHELL = `<div class="wrap group">
 </div>`;
 
 const MIXED = 'mixed';
+const LEDE = (id: string) =>
+  id.startsWith('transfer.') ? 'The assignments’ methods on a new mini case, with new numbers each time: what an exam could ask beyond your own numbers.'
+  : id.startsWith('concepts.') ? 'Why the group did what it did and what changes under other assumptions, drawn at random from a large pool. Shuffle again for new questions.'
+  : 'What your group did in the two assignments: method, assumptions, reasoning and key results. Check each question to see what the report says.';
 
 export function mount(root: ShadowRoot): () => void {
   root.innerHTML = `<style>${EXTRA_CSS}${CASE_CSS}${CSS}</style>` + SHELL;
@@ -44,7 +48,7 @@ export function mount(root: ShadowRoot): () => void {
     const opts = `<option value="${MIXED}"${pick === MIXED ? ' selected' : ''}>Mixed: 10 random questions</option>` +
       GROUPS.map(g => `<optgroup label="${g.name}">${g.sections.map(s => `<option value="${s.id}"${s.id === pick ? ' selected' : ''}>${s.name}</option>`).join('')}</optgroup>`).join('');
     view.innerHTML = `<div class="bar"><label class="pick">Part <select id="part">${opts}</select></label><button class="btn ghost" id="again">Shuffle again</button></div>` +
-      `<p class="muted lede">What your group did in the two assignments: method, assumptions, reasoning and key results. Check each question to see what the report says. Numbers within 2%; decimal comma and point both work.</p>`;
+      `<p class="muted lede">${LEDE(pick)} Numbers within 2%; decimal comma and point both work.</p>`;
     const sec = SECTIONS.find(s => s.id === pick);
     const c = sec ? sec.gen() : mixed(10);
     const head = sec ? GROUPS.find(g => g.sections.includes(sec))!.name : 'Group work';
