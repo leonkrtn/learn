@@ -406,3 +406,58 @@ test('shared case renderer reads comma and point input within the 2% tolerance',
   assert.ok(C.isOk(12.5, 'pct', 0.125));
   assert.equal(C.answerText({ k: 'num', label: '', ans: -2.5, unit: 'm' }, { m: { label: '€ m', pre: '€', suf: 'million' } }), '−€2.50 million');
 });
+
+test('Financial Investments papers: data complete, questions valid, recall check tells papers apart', async () => {
+  const { PAPERS, LECTURE_NAMES } = await import('../subjects/fi/extra/papers');
+  const Q = await import('../subjects/fi/extra/papers-quiz');
+  const ids = new Set(PAPERS.map(p => p.id));
+  assert.equal(ids.size, PAPERS.length, 'paper ids must be unique');
+  for (const field of ['cite', 'short', 'about', 'topic'] as const)
+    assert.equal(new Set(PAPERS.map(p => p[field])).size, PAPERS.length, field + ' must differ between papers');
+  for (const p of PAPERS) {
+    assert.ok(LECTURE_NAMES[p.lecture], p.id + ': lecture');
+    assert.ok(p.cite.includes(String(p.year)), p.id + ': year in the citation');
+    assert.ok(p.authors.every(a => p.cite.includes(a)), p.id + ': authors in the citation');
+    for (const a of p.authors) assert.ok(!p.topic.includes(a), p.id + ': the topic must not name the authors');
+    // The recall check accepts the citation itself, the names in another order, a typo, and "et al." where allowed.
+    assert.ok(Q.authorsOk(p, p.cite.replace(/\(.*\)/, '')), p.id + ': own citation');
+    assert.ok(Q.authorsOk(p, p.authors.slice().reverse().join(' & ').toLowerCase()), p.id + ': reversed');
+    assert.ok(Q.yearOk(p, String(p.year)) && !Q.yearOk(p, String(p.year + 1)), p.id + ': year');
+    const long = p.authors.findIndex(a => a.length >= 6);
+    if (long >= 0) {
+      const typo = p.authors.map((a, i) => (i === long ? a.slice(0, 2) + a.slice(3) : a)).join(', ');
+      assert.ok(Q.authorsOk(p, typo), p.id + ': one typo forgiven in ' + typo);
+    }
+    if (p.authors.length >= 3) assert.ok(Q.authorsOk(p, p.authors[0] + ' et al.'), p.id + ': et al.');
+    assert.ok(!Q.authorsOk(p, ''), p.id + ': empty');
+    // No other paper's author list passes for this one, except an identical list (told apart by the year).
+    for (const o of PAPERS) {
+      if (o === p || o.authors.join() === p.authors.join()) continue;
+      assert.ok(!Q.authorsOk(p, o.authors.join(' and ')), `${p.id}: ${o.cite} must not pass`);
+    }
+    for (let k = 0; k < 20; k++) {
+      for (const { kind } of Q.MC_KINDS) {
+        const q = Q.makeMc(p, kind);
+        assert.equal(q.opts.length, 4, `${p.id}/${kind}: four options`);
+        assert.equal(new Set(q.opts).size, 4, `${p.id}/${kind}: distinct options`);
+        assert.ok(q.correct >= 0 && q.correct < 4, `${p.id}/${kind}: correct option`);
+        if (kind !== 'lecture') assert.equal(q.optPaper[q.correct], p, `${p.id}/${kind}: correct paper`);
+        else assert.ok(q.opts[q.correct].includes(LECTURE_NAMES[p.lecture]), `${p.id}: lecture option`);
+      }
+    }
+  }
+  for (const by of ['finding', 'topic'] as const) {
+    for (let k = 0; k < 200; k++) {
+      const pool = Q.poolOf(k % 7 ? [String(k % 7)] : []);
+      const b = Q.makeBoard(Q.drawPapers(pool, 5), by);
+      assert.ok(b.papers.length >= Math.min(4, pool.length), 'board size');
+      assert.deepEqual(b.right.slice().sort(), b.papers.map((_, i) => i), 'right column is a permutation');
+      assert.equal(new Set(b.papers.map((_, i) => Q.boardText(b, i))).size, b.papers.length, 'distinct texts');
+    }
+  }
+  assert.ok(Q.authorsOk(PAPERS.find(p => p.id === 'dbt85')!, 'DeBondt and Thaler'));
+  assert.ok(Q.authorsOk(PAPERS.find(p => p.id === 'bscv09')!, 'Brandt, Santa Clara, Valkanov'));
+  assert.ok(!Q.authorsOk(PAPERS.find(p => p.id === 'black72')!, 'Black, Jensen, Scholes'));
+  assert.ok(!Q.authorsOk(PAPERS.find(p => p.id === 'ff92')!, 'Fama, French and Carhart'));
+  assert.ok(Q.yearOk(PAPERS.find(p => p.id === 'bbk21')!, '2020'));
+});
