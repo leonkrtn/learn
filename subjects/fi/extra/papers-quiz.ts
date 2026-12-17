@@ -1,6 +1,6 @@
-/* Question building for the paper trainer: multiple choice in four directions, matching boards and recall
+/* Question building for the paper trainer: multiple choice in three directions, matching boards and recall
    (authors and year typed in, checked tolerantly). Pure functions, so tests/extra.test.ts can run them. */
-import { LECTURE_NAMES, PAPERS, type Paper } from './papers';
+import { PAPERS, type Paper } from './papers';
 
 export const shuffle = <T>(a: readonly T[]): T[] => {
   const b = a.slice();
@@ -21,12 +21,11 @@ export function drawPapers(pool: readonly Paper[], n: number): Paper[] {
 
 /* ---------- multiple choice ---------- */
 
-export type McKind = 'finding' | 'paper' | 'about' | 'lecture';
+export type McKind = 'finding' | 'paper' | 'about';
 export const MC_KINDS: { kind: McKind; label: string }[] = [
   { kind: 'finding', label: 'Paper → finding' },
   { kind: 'paper', label: 'Finding → paper' },
   { kind: 'about', label: 'Paper → what it studied' },
-  { kind: 'lecture', label: 'Paper → lecture' },
 ];
 export type McQ = {
   kind: McKind;
@@ -34,8 +33,8 @@ export type McQ = {
   /** Question text (HTML). */
   q: string;
   opts: string[];
-  /** Paper behind each option (null for lecture options). */
-  optPaper: (Paper | null)[];
+  /** Paper behind each option. */
+  optPaper: Paper[];
   correct: number;
 };
 
@@ -49,17 +48,6 @@ function distractors(p: Paper, field: (x: Paper) => string): Paper[] {
 }
 
 export function makeMc(p: Paper, kind: McKind): McQ {
-  if (kind === 'lecture') {
-    const ids = [p.lecture, ...shuffle(Object.keys(LECTURE_NAMES).filter(l => l !== p.lecture)).slice(0, 3)];
-    const order = shuffle(ids);
-    return {
-      kind, paper: p,
-      q: `In which lecture was <b>${p.cite}</b> discussed?`,
-      opts: order.map(l => `Lecture ${l}: ${LECTURE_NAMES[l]}`),
-      optPaper: order.map(() => null),
-      correct: order.indexOf(p.lecture),
-    };
-  }
   const field = kind === 'finding' ? (x: Paper) => x.short : kind === 'about' ? (x: Paper) => x.about : (x: Paper) => x.cite;
   const papers = shuffle([p, ...distractors(p, field)]);
   const q = kind === 'finding' ? `What did <b>${p.cite}</b> find?`
