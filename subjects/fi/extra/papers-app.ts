@@ -1,9 +1,9 @@
 /* Financial Investments paper trainer: which paper was in which lecture, what it studied and what it found.
-   Three ways to practise in rounds (multiple choice in four directions, matching boards, recall of authors and
+   Three ways to practise in rounds (multiple choice in three directions, matching boards, recall of authors and
    year) plus a list of all papers by lecture. Nothing is stored: every round starts fresh. */
 import { EXTRA_CSS } from '../../../lib/extra';
 import { localizeText } from '../../../lib/numfmt';
-import { LECTURE_NAMES, type Paper } from './papers';
+import { LECTURE_NAMES, PAPERS, type Paper } from './papers';
 import {
   type Board, type MatchBy, type McKind, type McQ, MC_KINDS, authorsOk, boardText, drawPapers, makeBoard, makeMc,
   poolOf, shuffle, yearOk,
@@ -12,7 +12,12 @@ import { CSS as TRAINER_CSS } from './style';
 import { CSS } from './papers-style';
 
 type Tab = 'mc' | 'match' | 'recall' | 'list';
-const TABS: [Tab, string][] = [['mc', 'Multiple choice'], ['match', 'Matching'], ['recall', 'Recall'], ['list', 'All papers']];
+const TABS: [Tab, string, string][] = [
+  ['mc', 'Multiple choice', '10 questions, findings and papers both ways'],
+  ['match', 'Matching', '3 boards: pair papers and findings'],
+  ['recall', 'Recall', '8 papers: type authors and year'],
+  ['list', 'All papers', 'Read them by lecture'],
+];
 const ROUND = { mc: 10, match: 3, recall: 8 } as const;
 const BOARD = 5;
 
@@ -37,7 +42,7 @@ export function card(p: Paper, open = true): string {
 }
 
 export function mount(root: ShadowRoot): () => void {
-  root.innerHTML = `<style>${EXTRA_CSS}${TRAINER_CSS}${CSS}</style><div class="wrap"><nav class="tabs" aria-label="Exercise">${TABS.map(([t, l]) => `<button type="button" data-tab="${t}">${l}</button>`).join('')}</nav><div id="filters"></div><section id="main"></section></div>`;
+  root.innerHTML = `<style>${EXTRA_CSS}${TRAINER_CSS}${CSS}</style><div class="wrap papers"><aside class="side" id="side" aria-label="Exercise menu"></aside><section id="main"></section></div>`;
   const $ = (s: string) => root.querySelector(s) as HTMLElement | null;
 
   let tab: Tab = 'mc';
@@ -49,13 +54,20 @@ export function mount(root: ShadowRoot): () => void {
   const pool = () => poolOf(lectures);
   const put = (el: HTMLElement, html: string) => { el.innerHTML = localizeText(html); };
 
-  /* ---------- filters ---------- */
-  function renderFilters() {
-    const lec = `<div class="chips" role="group" aria-label="Lectures"><button type="button" data-lec="all" class="${lectures.length ? '' : 'on'}">All lectures</button>${Object.entries(LECTURE_NAMES).map(([id, n]) => `<button type="button" data-lec="${id}" class="${lectures.includes(id) ? 'on' : ''}" title="${n}">${id} · ${n}</button>`).join('')}</div>`;
-    let extra = '';
-    if (tab === 'mc') extra = `<div class="chips" role="group" aria-label="Question directions">${MC_KINDS.map(k => `<button type="button" data-kind="${k.kind}" class="${kinds.includes(k.kind) ? 'on' : ''}">${k.label}</button>`).join('')}</div>`;
-    if (tab === 'match') extra = `<div class="chips" role="group" aria-label="Match papers with">${(['finding', 'topic'] as MatchBy[]).map(b => `<button type="button" data-by="${b}" class="${matchBy === b ? 'on' : ''}">Match with ${b === 'finding' ? 'key finding' : 'topic'}</button>`).join('')}</div>`;
-    put($('#filters')!, lec + extra);
+  /* ---------- side menu: exercise, lectures, options ---------- */
+  function renderSide() {
+    const row = (attr: string, on: boolean, label: string, extra = '', radio = false) =>
+      `<button type="button" class="srow${on ? ' on' : ''}" ${attr} role="${radio ? 'radio' : 'checkbox'}" aria-checked="${on}"><span class="box${radio ? ' round' : ''}" aria-hidden="true"></span><span class="sl">${label}</span>${extra ? `<span class="sc">${extra}</span>` : ''}</button>`;
+    const count = (id: string) => PAPERS.filter(p => p.lecture === id).length;
+    let h = `<div class="sgroup"><h3>Practise</h3><nav class="snav">${TABS.map(([t, l, hint]) => `<button type="button" data-tab="${t}" class="${tab === t ? 'on' : ''}" ${tab === t ? 'aria-current="page"' : ''}><span class="sl">${l}</span><span class="sh">${hint}</span></button>`).join('')}</nav></div>`;
+    h += `<div class="sgroup" role="group" aria-label="Lectures"><h3>Lectures</h3>${row('data-lec="all"', !lectures.length, 'All lectures', String(PAPERS.length))}` +
+      Object.entries(LECTURE_NAMES).map(([id, n]) => row(`data-lec="${id}"`, lectures.includes(id), `${id} · ${n}`, String(count(id)))).join('') + '</div>';
+    if (tab === 'mc') h += `<div class="sgroup" role="group" aria-label="Question types"><h3>Question types</h3>${MC_KINDS.map(k => row(`data-kind="${k.kind}"`, kinds.includes(k.kind), k.label)).join('')}</div>`;
+    if (tab === 'match') h += `<div class="sgroup" role="radiogroup" aria-label="Match papers with"><h3>Match papers with</h3>${(['finding', 'topic'] as MatchBy[]).map(b => row(`data-by="${b}"`, matchBy === b, b === 'finding' ? 'Key finding' : 'Topic', '', true)).join('')}</div>`;
+    const side = $('#side')!, focused = root.activeElement as HTMLElement | null;
+    const key = focused && side.contains(focused) ? [...focused.attributes].find(a => a.name.startsWith('data-')) : undefined;
+    put(side, h);
+    if (key) (side.querySelector(`[${key.name}="${key.value}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
   }
 
   /* ---------- rounds ---------- */
@@ -189,11 +201,10 @@ export function mount(root: ShadowRoot): () => void {
   }
 
   function show() {
-    root.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.tab === tab));
-    renderFilters();
+    renderSide();
     if (tab === 'list') { renderList(); return; }
     const intro = {
-      mc: 'Ten questions: match papers with findings, research questions and lectures, in both directions.',
+      mc: 'Ten questions: which paper found what, and what each paper studied.',
       match: 'Three boards of five: pair each paper with what it is known for.',
       recall: 'Eight papers: read what it studied and found, then type the authors and the year.',
     }[tab];

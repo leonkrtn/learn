@@ -441,8 +441,7 @@ test('Financial Investments papers: data complete, questions valid, recall check
         assert.equal(q.opts.length, 4, `${p.id}/${kind}: four options`);
         assert.equal(new Set(q.opts).size, 4, `${p.id}/${kind}: distinct options`);
         assert.ok(q.correct >= 0 && q.correct < 4, `${p.id}/${kind}: correct option`);
-        if (kind !== 'lecture') assert.equal(q.optPaper[q.correct], p, `${p.id}/${kind}: correct paper`);
-        else assert.ok(q.opts[q.correct].includes(LECTURE_NAMES[p.lecture]), `${p.id}: lecture option`);
+        assert.equal(q.optPaper[q.correct], p, `${p.id}/${kind}: correct paper`);
       }
     }
   }
