@@ -122,6 +122,13 @@ const fi: SubjectModule = {
     lede: 'Practise one model at a time: Black-Litterman, Treynor-Black, the Galton method, parametric portfolio policies, portable alpha, performance measures, APT, CAPM variants and SML/CML. Steps at a glance, exam-style tasks with worked solutions.',
     icon: 'formula',
     load: () => import('./extra/app'),
+  }, {
+    key: 'papers',
+    label: 'Papers',
+    title: 'Papers',
+    lede: 'Which paper came up in which lecture, what it studied and what it found: multiple choice in both directions, matching boards and recall of authors and year, in rounds.',
+    icon: 'book',
+    load: () => import('./extra/papers-app'),
   }],
 };
 
