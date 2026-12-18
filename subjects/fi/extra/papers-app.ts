@@ -10,6 +10,7 @@ import {
 } from './papers-quiz';
 import { CSS as TRAINER_CSS } from './style';
 import { CSS } from './papers-style';
+import { SIDE_CSS } from './side-style';
 
 type Tab = 'mc' | 'match' | 'recall' | 'list';
 const TABS: [Tab, string, string][] = [
@@ -42,7 +43,7 @@ export function card(p: Paper, open = true): string {
 }
 
 export function mount(root: ShadowRoot): () => void {
-  root.innerHTML = `<style>${EXTRA_CSS}${TRAINER_CSS}${CSS}</style><div class="wrap papers"><aside class="side" id="side" aria-label="Exercise menu"></aside><section id="main"></section></div>`;
+  root.innerHTML = `<style>${EXTRA_CSS}${TRAINER_CSS}${SIDE_CSS}${CSS}</style><div class="wrap withside"><aside class="side" id="side" aria-label="Exercise menu"></aside><section id="main"></section></div>`;
   const $ = (s: string) => root.querySelector(s) as HTMLElement | null;
 
   let tab: Tab = 'mc';

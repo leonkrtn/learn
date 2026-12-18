@@ -1,6 +1,5 @@
 /** Styles of the Financial Investments model trainer inside its shadow root (shared rules in lib/extra.ts). */
 export const CSS = String.raw`
-.tabs { margin-bottom: 14px; }
 .mh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 6px 0 10px; }
 .mh h2 { margin: 0; font-size: calc(24px * var(--fs)); }
 .mh .muted { font-size: calc(14.5px * var(--fs)); }
