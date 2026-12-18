@@ -1,38 +1,5 @@
-/** Styles of the Financial Investments paper trainer, on top of EXTRA_CSS and the model trainer's CSS (style.ts). */
+/** Styles of the Financial Investments paper trainer, on top of EXTRA_CSS, the model trainer's CSS (style.ts) and SIDE_CSS. */
 export const CSS = String.raw`
-/* layout: a side menu (exercise, lectures, options) next to the exercise */
-.wrap.papers { max-width: 1180px; display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: 0 28px; align-items: start; }
-#main .mh { margin-top: 0; }
-.side {
-  position: sticky; top: 12px; padding: 6px 0; background: var(--glass-fill); border-radius: var(--r-lg); box-shadow: var(--shadow);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-}
-.sgroup { padding: 8px 10px 10px; }
-.sgroup + .sgroup { border-top: 1px solid var(--rule); }
-.sgroup h3 { margin: 4px 8px 6px; font-size: calc(13.5px * var(--fs)); font-weight: 600; color: var(--muted); letter-spacing: 0; }
-.snav { display: flex; flex-direction: column; gap: 2px; }
-.snav button {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 7px 10px; text-align: left;
-  background: none; border: 0; border-radius: var(--r-sm); box-shadow: inset 2px 0 0 transparent;
-}
-.snav button:hover { background: var(--hover); }
-.snav button.on { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
-.snav .sl { font-weight: 600; font-size: calc(15px * var(--fs)); color: var(--ink); }
-.snav button.on .sl { color: var(--accent-ink); }
-.snav .sh { font-size: calc(12.5px * var(--fs)); color: var(--muted); line-height: 1.35; }
-.srow {
-  display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 6px 10px;
-  background: none; border: 0; border-radius: var(--r-sm); text-align: left; font-size: calc(14px * var(--fs)); color: var(--ink-2); line-height: 1.3;
-}
-.srow:hover { background: var(--hover); color: var(--ink); }
-.srow .box { width: 16px; height: 16px; border: 1.5px solid var(--field-hover); border-radius: 4px; background: #fff; position: relative; }
-.srow .box.round { border-radius: 50%; }
-.srow.on { color: var(--ink); }
-.srow.on .box { border-color: var(--accent); background: var(--accent); }
-.srow.on .box::after { content: ''; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.srow.on .box.round { background: #fff; }
-.srow.on .box.round::after { left: 3px; top: 3px; width: 7px; height: 7px; border: 0; border-radius: 50%; background: var(--accent); transform: none; }
-.srow .sc { color: var(--muted); font-size: calc(12.5px * var(--fs)); font-variant-numeric: tabular-nums; }
 .prompt .quote { display: block; margin: 10px 0 0; padding-left: 12px; box-shadow: inset 2px 0 0 var(--accent); font-weight: 500; }
 .k { display: block; color: var(--muted); font-size: calc(13.5px * var(--fs)); font-weight: 600; }
 
@@ -100,11 +67,6 @@ input.num.yr { width: 7rem; text-align: left; font-size: calc(16px * var(--fs));
 .lgroup { margin: 0 0 14px; padding: 6px 32px 10px; background: var(--glass-fill); border-radius: var(--r-lg); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 .lgroup h3 { font-size: calc(17px * var(--fs)); margin: 14px 0 2px; }
 
-@media (max-width: 860px) {
-  .wrap.papers { grid-template-columns: 1fr; }
-  .side { position: static; margin-bottom: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-  .sgroup + .sgroup { border-top: 0; }
-}
 @media (max-width: 700px) {
   .board { grid-template-columns: 1fr; }
   .lgroup { padding-left: 16px; padding-right: 16px; }
