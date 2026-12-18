@@ -1,6 +1,7 @@
 /* Performance measures (lecture 3): Sharpe, Treynor, Jensen's alpha, information ratio, M², and which one to use
-   when; residual risk, significance of alpha, time- versus dollar-weighted returns. */
-import { type Concept, type Model, type Task, FR, conceptTask, draw, f, g, grid, mc, mcFixed, num, overview, p, pc, pct, pg, pick, tbl } from '../core';
+   when; residual risk, significance of alpha, time- versus dollar-weighted returns; performance attribution against
+   a bogey portfolio (asset allocation versus security selection). */
+import { type Concept, type Model, type Task, FR, conceptTask, draw, f, g, grid, mc, mcFixed, num, overview, p, pc, pct, pg, pick, ri, tbl } from '../core';
 
 type Fund = { name: string; r: number; s: number; b: number; se: number; SR: number; TR: number; a: number; IR: number; M2: number };
 type Mkt = { rf: number; rM: number; sM: number };
@@ -151,6 +152,66 @@ function dwr(): Task {
   };
 }
 
+/** Performance attribution: a bogey (index per asset class at the fund's neutral weights) against the managed
+    portfolio P. r_P − r_B = Σ(w_P − w_B)·r_B (asset allocation) + Σ w_P·(r_P − r_B) (security selection). */
+export type Attrib = {
+  cls: string[]; wB: number[]; rB: number[]; wP: number[]; rP: number[];
+  retB: number; retP: number; ex: number; allocI: number[]; selI: number[]; alloc: number; sel: number; ask: number;
+};
+const CLASSES: [name: string, lo: number, hi: number, step: number, sel: number][] = [
+  ['Equity', -0.15, 0.2, 0.01, 0.03], ['Bonds', -0.02, 0.06, 0.005, 0.015], ['Cash', 0.005, 0.04, 0.005, 0.0025],
+];
+const W_B = [[0.6, 0.3, 0.1], [0.5, 0.3, 0.2], [0.7, 0.2, 0.1], [0.5, 0.4, 0.1], [0.4, 0.4, 0.2], [0.55, 0.35, 0.1], [0.65, 0.25, 0.1]];
+const sum = (a: number[]) => a.reduce((s, x) => s + x, 0);
+
+export function makeAttrib(): Attrib {
+  return draw(() => {
+    const cls = CLASSES.map(c => c[0]), wB = pick(W_B);
+    const e = grid(0.1, 0.8, 0.05), b = grid(0.1, Math.min(0.8, 0.95 - e), 0.05), wP = [e, b, Number((1 - e - b).toFixed(10))];
+    const rB = CLASSES.map(([, lo, hi, st]) => grid(lo, hi, st));
+    const rP = CLASSES.map(([, , , st, sel], i) => Number((rB[i] + grid(-sel, sel, Math.max(st / 2, 0.0025))).toFixed(10)));
+    const allocI = wP.map((w, i) => (w - wB[i]) * rB[i]), selI = wP.map((w, i) => w * (rP[i] - rB[i]));
+    const retB = sum(wB.map((w, i) => w * rB[i])), retP = sum(wP.map((w, i) => w * rP[i]));
+    return { cls, wB, rB, wP, rP, retB, retP, ex: retP - retB, allocI, selI, alloc: sum(allocI), sel: sum(selI), ask: ri(0, 1) };
+  }, x => x.wP[2] >= 0.05 && x.wP.some((w, i) => Math.abs(w - x.wB[i]) > 0.04) &&
+    Math.abs(x.alloc) > 0.001 && Math.abs(x.sel) > 0.001 && Math.abs(x.ex) > 0.001 && Math.abs(Math.abs(x.alloc) - Math.abs(x.sel)) > 0.001 &&
+    Math.abs(x.allocI[x.ask]) > 0.0005 && Math.abs(x.rB[0]) > 0.005);
+}
+
+function attrib(): Task {
+  const x = makeAttrib(), c = x.ask, name = x.cls[c];
+  const sumOf = (terms: string[], v: number) => `${terms.join(' + ')} = ${pg(v, 3)}`;
+  const bigger = Math.abs(x.alloc) > Math.abs(x.sel) ? 0 : 1;
+  return {
+    text: p('Consider an actively managed portfolio P and its bogey: a passive index for each asset class, held at the fund’s neutral weights. Returns are for the last year.') +
+      tbl(['Asset class', 'Bogey weight', 'Index return', 'Weight in P', 'Return of P in the class'],
+        x.cls.map((n, i) => [n, g(x.wB[i], 3), pg(x.rB[i], 3), g(x.wP[i], 3), pg(x.rP[i], 3)])),
+    parts: [
+      pct('Return of the bogey', x.retB, 3),
+      pct('Return of portfolio P', x.retP, 3),
+      pct('Excess return of P over the bogey', x.ex, 3),
+      pct('Contribution of asset allocation', x.alloc, 3),
+      pct('Contribution of security selection', x.sel, 3),
+      pct(`Contribution of the ${name.toLowerCase()} allocation decision alone`, x.allocI[c], 3),
+      mcFixed('Which decision explains more of the excess return (in absolute size)?', ['Asset allocation', 'Security selection'], bigger),
+    ],
+    sol: [
+      `<b>Bogey:</b> r<sub>B</sub> = Σ w<sub>B,i</sub>·r<sub>B,i</sub> = ${sumOf(x.wB.map((w, i) => `${g(w, 3)} × ${pg(x.rB[i], 3)}`), x.retB)}.`,
+      `<b>Portfolio:</b> r<sub>P</sub> = Σ w<sub>P,i</sub>·r<sub>P,i</sub> = ${sumOf(x.wP.map((w, i) => `${g(w, 3)} × ${pg(x.rP[i], 3)}`), x.retP)}.`,
+      `<b>Excess return:</b> r<sub>P</sub> − r<sub>B</sub> = ${pg(x.retP, 3)} − ${pg(x.retB, 3)} = ${pg(x.ex, 3)}.`,
+      `<b>Asset allocation:</b> Σ (w<sub>P,i</sub> − w<sub>B,i</sub>)·r<sub>B,i</sub>: ` +
+        x.cls.map((n, i) => `${n} (${g(x.wP[i], 3)} − ${g(x.wB[i], 3)}) × ${pg(x.rB[i], 3)} = ${pg(x.allocI[i], 3)}`).join('; ') + `. Sum: ${pg(x.alloc, 3)}.`,
+      `<b>Security selection:</b> Σ w<sub>P,i</sub>·(r<sub>P,i</sub> − r<sub>B,i</sub>): ` +
+        x.cls.map((n, i) => `${n} ${g(x.wP[i], 3)} × (${pg(x.rP[i], 3)} − ${pg(x.rB[i], 3)}) = ${pg(x.selI[i], 3)}`).join('; ') + `. Sum: ${pg(x.sel, 3)}.`,
+      `<b>Check:</b> ${pg(x.alloc, 3)} + ${x.sel < 0 ? `(${pg(x.sel, 3)})` : pg(x.sel, 3)} = ${pg(x.alloc + x.sel, 3)} = r<sub>P</sub> − r<sub>B</sub>.`,
+      `<b>${name}:</b> the allocation decision alone contributes (${g(x.wP[c], 3)} − ${g(x.wB[c], 3)}) × ${pg(x.rB[c], 3)} = ${pg(x.allocI[c], 3)}: ` +
+        (x.wP[c] > x.wB[c] ? 'overweighting' : 'underweighting') + ` a class whose index ${x.rB[c] >= 0 ? 'rose' : 'fell'} ${x.allocI[c] > 0 ? 'added to' : 'cost'} performance.`,
+      `<b>Larger effect:</b> |allocation| = ${pg(Math.abs(x.alloc), 3)}, |selection| = ${pg(Math.abs(x.sel), 3)}, so ${bigger === 0 ? 'asset allocation' : 'security selection'} explains more.`,
+    ],
+    hint: 'Allocation: active weight times the index return. Selection: the portfolio’s weight times its return above the index.',
+  };
+}
+
 const CONCEPTS: Concept[] = [
   { q: 'P is your entire risky portfolio. Which measure fits?', a: 'Sharpe ratio', w: ['Treynor measure', 'Information ratio', 'Jensen’s alpha'], why: 'Total risk matters: Sharpe is the slope of the CAL of the total risky portfolio.' },
   { q: 'P is one of many sub-portfolios. Which measure fits?', a: 'Treynor measure', w: ['Sharpe ratio', 'Information ratio', 'M²'], why: 'Non-systematic risk is diversified away across sub-portfolios; reward per unit of beta counts.' },
@@ -162,6 +223,11 @@ const CONCEPTS: Concept[] = [
   { q: 'The dollar-weighted return is below the time-weighted return. Why?', a: 'More money was invested in periods with lower returns', w: ['The fund charged fees', 'Dividends were reinvested', 'The time-weighted return ignores risk'], why: 'The IRR weights periods by the capital invested: poor investor timing (the performance gap).' },
   { q: 'Which measure ignores non-systematic risk entirely?', a: 'Treynor measure', w: ['Sharpe ratio', 'M²', 'Information ratio'], why: 'Treynor divides by beta, so idiosyncratic risk does not count.' },
   { q: 'Two funds have equal Sharpe ratios but different betas. Their M² is …', a: 'equal', w: ['higher for the higher-beta fund', 'higher for the lower-beta fund', 'undefined'], why: 'M² depends only on the Sharpe ratio and σ<sub>M</sub>.' },
+  { q: 'What is a bogey portfolio in performance attribution?', a: 'A passive benchmark: an index for each asset class, held at the fund’s neutral weights', w: ['The managed portfolio being evaluated', 'The market portfolio of the CAPM', 'The tracking portfolio of style analysis', 'The minimum-variance portfolio'], why: 'Its return is what the fund would have earned with neutral weights and no security selection.' },
+  { q: 'How are the weights of the bogey chosen?', a: 'From the fund’s neutral (expected) asset allocation, based on market expectations', w: ['Equal weights across the asset classes', 'The weights with the highest Sharpe ratio ex post', 'The manager’s actual weights at the end of the period'], why: 'Within each class the bogey holds an index without discretion (e.g. the S&P 500 for stocks).' },
+  { q: 'The asset-allocation contribution of one asset class is …', a: '(w<sub>P</sub> − w<sub>B</sub>)·r<sub>B</sub>', w: ['w<sub>P</sub>·(r<sub>P</sub> − r<sub>B</sub>)', '(w<sub>P</sub> − w<sub>B</sub>)·r<sub>P</sub>', 'w<sub>B</sub>·(r<sub>P</sub> − r<sub>B</sub>)'], why: 'The active weight times the index return of the class; selection is w<sub>P</sub>(r<sub>P</sub> − r<sub>B</sub>).' },
+  { q: 'The security-selection contribution of one asset class is …', a: 'w<sub>P</sub>·(r<sub>P</sub> − r<sub>B</sub>)', w: ['(w<sub>P</sub> − w<sub>B</sub>)·r<sub>B</sub>', 'w<sub>B</sub>·r<sub>P</sub>', '(w<sub>P</sub> − w<sub>B</sub>)·(r<sub>P</sub> − r<sub>B</sub>)'], why: 'The portfolio’s weight in the class times its return above the class index; with allocation it adds up to r<sub>P</sub> − r<sub>B</sub>.' },
+  { q: 'A manager holds more equity than the bogey in a year the equity index falls. The equity allocation effect is …', a: 'negative', w: ['positive', 'zero', 'impossible to tell without the fund’s own equity return'], why: '(w<sub>P</sub> − w<sub>B</sub>) > 0 times r<sub>B</sub> < 0: overweighting a falling market costs performance, whatever the stocks picked.' },
 ];
 
 export const MEASURES_MODEL: Model = {
@@ -177,9 +243,10 @@ export const MEASURES_MODEL: Model = {
       `Information ratio: ${FR('α<sub>P</sub>', 'σ(e<sub>P</sub>)')}. Use when P is <b>the active portfolio mixed with an index</b> (Treynor-Black).`,
       'M²: lever P with T-bills to σ<sub>M</sub>, w = σ<sub>M</sub>/σ<sub>P</sub>; M² = E(r<sub>P*</sub>) − E(r<sub>M</sub>) = (SR<sub>P</sub> − SR<sub>M</sub>)σ<sub>M</sub>. Same ranking as Sharpe.',
     ],
-    formulas: ['σ(e) = √(σ<sub>P</sub>² − β²σ<sub>M</sub>²), R² = β²σ<sub>M</sub>²/σ<sub>P</sub>²', 'Significance: N > (t·σ(e)/α)²', 'Dollar-weighted = IRR of the cash flows; time-weighted = geometric mean'],
+    formulas: ['σ(e) = √(σ<sub>P</sub>² − β²σ<sub>M</sub>²), R² = β²σ<sub>M</sub>²/σ<sub>P</sub>²', 'Significance: N > (t·σ(e)/α)²', 'Dollar-weighted = IRR of the cash flows; time-weighted = geometric mean',
+      'Attribution against the bogey: r<sub>P</sub> − r<sub>B</sub> = Σ(w<sub>P,i</sub> − w<sub>B,i</sub>)r<sub>B,i</sub> (asset allocation) + Σ w<sub>P,i</sub>(r<sub>P,i</sub> − r<sub>B,i</sub>) (security selection)'],
     rule: 'Whole wealth → Sharpe/M². One of many → Treynor. Active add-on to an index → IR. Manipulation-proof → MRAR.',
-    pitfalls: ['Using the Sharpe ratio for a fund that is a small part of a diversified portfolio.', 'Computing M² as a ratio instead of a return difference.', 'Dividing α by total σ instead of σ(e) for the IR.'],
+    pitfalls: ['Using the Sharpe ratio for a fund that is a small part of a diversified portfolio.', 'Computing M² as a ratio instead of a return difference.', 'Dividing α by total σ instead of σ(e) for the IR.', 'Attribution: multiplying the active weight by the portfolio’s return instead of the index return.'],
   }),
   types: [
     { key: 'pm.ratios', name: 'All ratios for one portfolio', gen: ratios },
@@ -188,6 +255,7 @@ export const MEASURES_MODEL: Model = {
     { key: 'pm.resid', name: 'Residual risk and R²', gen: resid },
     { key: 'pm.tstat', name: 'How long to prove alpha', gen: tstat },
     { key: 'pm.dwr', name: 'Time- vs dollar-weighted returns', gen: dwr },
+    { key: 'pm.attrib', name: 'Performance attribution (bogey)', gen: attrib },
     { key: 'pm.concept', name: 'When to use which (concepts)', gen: () => conceptTask(CONCEPTS) },
   ],
 };
