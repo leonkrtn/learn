@@ -129,6 +129,13 @@ const fi: SubjectModule = {
     lede: 'Which paper came up in which lecture, what it studied and what it found: multiple choice in both directions, matching boards and recall of authors and year, in rounds.',
     icon: 'book',
     load: () => import('./extra/papers-app'),
+  }, {
+    key: 'catalogue',
+    label: 'Question catalogue',
+    title: 'Question catalogue',
+    lede: 'Part I of the exam, practised freely: true/false and five-option questions on all six lectures with an explanation for every answer, calculations with fresh numbers as a separate mode, and the full list to read.',
+    icon: 'ps',
+    load: () => import('./extra/catalog-app'),
   }],
 };
 

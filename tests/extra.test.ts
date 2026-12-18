@@ -460,3 +460,89 @@ test('Financial Investments papers: data complete, questions valid, recall check
   assert.ok(!Q.authorsOk(PAPERS.find(p => p.id === 'ff92')!, 'Fama, French and Carhart'));
   assert.ok(Q.yearOk(PAPERS.find(p => p.id === 'bbk21')!, '2020'));
 });
+
+test('Financial Investments question catalogue: questions well formed, options presented as on the paper, calculations valid', async () => {
+  const { CATALOG, LECTURE_NAMES, topicsOf } = await import('../subjects/fi/extra/catalog');
+  const Q = await import('../subjects/fi/extra/catalog/quiz');
+  const { FAMILIES, CBD } = await import('../subjects/fi/extra/catalog/calc');
+  const { PINNED } = await import('../subjects/fi/extra/catalog/types');
+  assert.ok(CATALOG.length >= 400, 'a large catalogue');
+  assert.equal(new Set(CATALOG.map(q => q.id)).size, CATALOG.length, 'ids (from the question text) must be unique');
+  for (const l of Object.keys(LECTURE_NAMES)) {
+    const qs = CATALOG.filter(q => q.lecture === l);
+    assert.ok(qs.filter(q => q.kind === 'tf').length >= 30 && qs.filter(q => q.kind === 'mc').length >= 10, 'lecture ' + l + ': enough of both kinds');
+    assert.ok(qs.some(q => q.correct === 0 && q.kind === 'tf') && qs.some(q => q.correct === 1), 'lecture ' + l + ': true and false statements');
+    assert.ok(topicsOf(l).length >= 4, 'lecture ' + l + ': topics');
+  }
+  for (const q of CATALOG) {
+    const at = `${q.id} (${q.q.slice(0, 50)})`;
+    assert.ok(q.q.trim() && q.why.trim() && q.topic, at + ': text');
+    assert.ok(!/\b(Check|No:|Careful|Precisely|Hmm)\b/.test(q.why), at + ': explanation reads as a draft');
+    for (const html of [q.q, q.why, ...q.opts]) {
+      const tags = [...html.matchAll(/<\/?(sub|sup|b|i)>/g)].map(m => m[0]);
+      const open = (t: string) => tags.filter(x => x === `<${t}>`).length, close = (t: string) => tags.filter(x => x === `</${t}>`).length;
+      for (const t of ['sub', 'sup', 'b', 'i']) assert.equal(open(t), close(t), at + ': balanced <' + t + '>');
+    }
+    if (q.kind === 'tf') assert.deepEqual(q.opts, ['True', 'False'], at);
+    else {
+      assert.ok(q.opts.length >= 4 && q.opts.length <= 5, at + ': four or five options');
+      assert.equal(new Set(q.opts).size, q.opts.length, at + ': distinct options');
+      assert.equal(q.correct, 0, at + ': the right option comes first in the source');
+      // Pinned options ("None of the above", "It cannot be determined") may only come at the end of the list.
+      const firstPinned = q.opts.findIndex(o => PINNED.test(o));
+      if (firstPinned >= 0) assert.ok(q.opts.slice(firstPinned).every(o => PINNED.test(o)) || firstPinned === 0, at + ': pinned options last');
+    }
+    for (let k = 0; k < 5; k++) {
+      const p = Q.present(q);
+      assert.equal(p.opts[p.correct], q.opts[q.correct], at + ': presented answer');
+      assert.deepEqual(p.opts.slice().sort(), q.opts.slice().sort(), at + ': same options');
+      const pinned = p.opts.filter(o => PINNED.test(o));
+      assert.deepEqual(p.opts.slice(p.opts.length - pinned.length), pinned, at + ': pinned options stay last');
+    }
+  }
+  // Pools and progress.
+  let stats: import('../subjects/fi/extra/catalog/quiz').Stats = {};
+  assert.equal(Q.poolOf([], ['tf', 'mc'], 'all', stats).length, CATALOG.length);
+  assert.equal(Q.poolOf(['3'], ['tf'], 'all', stats).every(q => q.lecture === '3' && q.kind === 'tf'), true);
+  const [a, b] = CATALOG;
+  stats = Q.record(Q.record(stats, a.id, true), b.id, false);
+  assert.ok(!Q.poolOf([], ['tf', 'mc'], 'new', stats).includes(a) && Q.poolOf([], ['tf', 'mc'], 'new', stats).includes(b));
+  assert.deepEqual(Q.poolOf([], ['tf', 'mc'], 'missed', stats), [b]);
+  assert.deepEqual(Q.parseStats(JSON.stringify(stats)), stats);
+  assert.deepEqual(Q.parseStats('not json'), {});
+  // Calculations: every family many times, five distinct options, finite numbers, a worked solution.
+  assert.equal(new Set(FAMILIES.map(f => f.key)).size, FAMILIES.length, 'family keys');
+  for (const fam of FAMILIES) {
+    assert.ok(LECTURE_NAMES[fam.lecture], fam.key + ': lecture');
+    let unknown = 0;
+    for (let i = 0; i < 300; i++) {
+      const q = fam.gen();
+      assert.equal(q.opts.length, 5, fam.key + ': five options');
+      assert.equal(new Set(q.opts).size, 5, `${fam.key}: distinct options ${q.opts.join(' | ')}`);
+      assert.ok(q.correct >= 0 && q.correct < 5, fam.key + ': correct option');
+      assert.ok(q.why.length > 0, fam.key + ': solution');
+      assert.ok(!/NaN|undefined|Infinity|–%/.test(q.q + q.opts.join() + q.why.join()), `${fam.key}: finite numbers`);
+      if (q.opts[q.correct] === CBD) unknown++;
+    }
+    if (['wdvol', 'cal'].includes(fam.key)) assert.ok(unknown > 0, fam.key + ': sometimes cannot be determined');
+  }
+});
+
+test('Financial Investments catalogue holds the sample exam statements with the official answers', async () => {
+  const { CATALOG } = await import('../subjects/fi/extra/catalog');
+  const exam: [string, boolean][] = [
+    ['Michaud (1989) argues that Markowitz optimisation tends to overweight securities more likely to have estimation errors.', true],
+    ['Markowitz optimisations tend to produce robust out-of-sample gains in efficiency.', false],
+    ['The CAPM implies that for a mean-variance investor the market should be the optimal risky portfolio in equilibrium.', true],
+    ['Mutual funds usually charge higher fees than hedge funds.', false],
+    ['Taking a time-varying level of risk with a constant conditional Sharpe ratio generally damages measured investment performance.', true],
+    ['Exposure to an illiquidity premium is one of the possible explanations of the alpha of hedge funds.', true],
+    ['Managers in the hedge fund industry may have some skill that allows them to achieve positive risk-adjusted returns.', true],
+    ['The straightforward application of the Treynor-Black model often results in extreme weights and in portfolios with too much specific risk.', true],
+  ];
+  for (const [text, truth] of exam) {
+    const q = CATALOG.find(x => x.q === text);
+    assert.ok(q, 'missing: ' + text);
+    assert.equal(q!.correct, truth ? 0 : 1, text);
+  }
+});
