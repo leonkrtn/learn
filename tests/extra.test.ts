@@ -8,6 +8,7 @@ import { MODELS as FI_MODELS } from '../subjects/fi/extra/models';
 import { makeBL, tangency } from '../subjects/fi/extra/models/bl';
 import { makePA } from '../subjects/fi/extra/models/pa';
 import { makeTB } from '../subjects/fi/extra/models/tb';
+import { makeAttrib } from '../subjects/fi/extra/models/measures';
 import { SUBJECTS } from '../subjects';
 
 type Part = { type?: string; k?: string; ans?: number; correct?: number; options?: unknown[]; opts?: unknown[]; rows?: { ans: string }[] };
@@ -138,6 +139,10 @@ test('Financial Investments model trainer: the models are internally consistent'
     assert.ok(near(m.oB + m.oS, 1), 'BL weights sum to one');
     const t = makeTB();
     assert.ok(near(t.SRP ** 2, t.SRM ** 2 + t.IR ** 2, 1e-7), 'TB: SR² = SR_M² + IR²');
+    const a = makeAttrib();
+    assert.ok(near(a.wB.reduce((x, y) => x + y, 0), 1) && near(a.wP.reduce((x, y) => x + y, 0), 1), 'attribution: weights sum to one');
+    assert.ok(a.wP.every(w => w >= 0.05 - 1e-12), 'attribution: no short positions');
+    assert.ok(near(a.alloc + a.sel, a.retP - a.retB), 'attribution: allocation + selection = r_P − r_B');
     assert.ok(near(t.wi.reduce((s, x) => s + x, 0) + t.wM, 1), 'TB weights sum to one');
     const x = makePA();
     assert.ok(near(x.hed, x.V * (1 + x.alpha + x.rf), 1e-9), 'portable alpha: hedged value is V(1 + α + rf)');
