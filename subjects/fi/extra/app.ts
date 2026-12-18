@@ -11,7 +11,7 @@ import { CSS } from './style';
 const KEY = 'fi_model_trainer_v1';
 type Stat = { n: number; c: number; pn: number; pc: number; ema: number };
 /** `mix`: models in mixed practice (empty: all). */
-type Store = { tab: string; sel: Record<string, string>; stats: Record<string, Stat>; ovw: boolean; mix: string[] };
+type Store = { tab: string; sel: Record<string, string>; stats: Record<string, Stat>; mix: string[] };
 type Cur = Task & { key: string; model: Model; sel: (number | null)[] };
 
 const TYPE = new Map(MODELS.flatMap(m => m.types.map(t => [t.key, { model: m, type: t }] as const)));
@@ -27,9 +27,10 @@ export function mount(root: ShadowRoot): () => void {
   root.innerHTML = `<style>${EXTRA_CSS}${CSS}${SIDE_CSS}</style><div class="wrap withside"><aside class="side" id="side" aria-label="Models"></aside><main id="main"></main></div>`;
   const $ = (s: string) => root.querySelector(s) as HTMLElement | null;
 
-  let ST: Store = { tab: 'bl', sel: {}, stats: {}, ovw: true, mix: [] };
+  let ST: Store = { tab: 'bl', sel: {}, stats: {}, mix: [] };
   try { ST = { ...ST, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* fresh start */ }
   if (ST.tab !== 'mixed' && ST.tab !== 'stats' && !MODELS.some(m => m.id === ST.tab)) ST.tab = 'bl';
+  delete (ST as Partial<Store> & { ovw?: boolean }).ovw; // no longer stored: steps at a glance always start folded
   ST.mix = (ST.mix || []).filter(id => MODELS.some(m => m.id === id));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch { /* private mode */ } };
 
@@ -99,7 +100,7 @@ export function mount(root: ShadowRoot): () => void {
     const m = MODELS.find(x => x.id === ST.tab);
     if (!m) { renderMixed(); return; }
     $('#main')!.innerHTML = `<header class="mh"><h2>${m.name}</h2><span class="muted">${m.lecture}</span></header>
-<details class="ovw" ${ST.ovw ? 'open' : ''}><summary>Steps at a glance</summary><div class="ovb">${m.overview}</div></details>
+<details class="ovw"><summary>Steps at a glance</summary><div class="ovb">${m.overview}</div></details>
 <section id="task" class="task"></section>`;
     newTask();
   }
@@ -207,10 +208,7 @@ export function mount(root: ShadowRoot): () => void {
       else { resetArm = now; a.textContent = 'Click again to reset'; }
     }
   }
-  function onToggle(e: Event) {
-    const d = e.target as HTMLElement;
-    if (d.classList?.contains('ovw')) { ST.ovw = (d as HTMLDetailsElement).open; save(); }
-  }
+
   function onKey(e: Event) {
     const k = e as KeyboardEvent, t = k.target as HTMLElement;
     if (k.key === ' ' && t.matches?.('ul.choice-list li')) { k.preventDefault(); t.click(); return; }
@@ -227,12 +225,10 @@ export function mount(root: ShadowRoot): () => void {
   }
 
   root.addEventListener('click', onClick);
-  root.addEventListener('toggle', onToggle, true);
   root.addEventListener('keydown', onKey);
   show();
   return () => {
     root.removeEventListener('click', onClick);
-    root.removeEventListener('toggle', onToggle, true);
     root.removeEventListener('keydown', onKey);
   };
 }
