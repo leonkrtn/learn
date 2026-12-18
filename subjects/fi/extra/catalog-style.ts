@@ -13,6 +13,21 @@ export const CSS = String.raw`
 .prompt .tbl { margin-top: 4px; }
 .resetrow { padding: 4px 10px 2px; }
 
+/* starred subchapters */
+.tstar {
+  display: inline-flex; align-items: center; justify-content: center; align-self: center; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: var(--r-sm); background: none; color: var(--muted);
+}
+.tstar:hover { background: var(--hover); color: var(--ink); }
+.tstar svg, .trow .ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.tstar.on, .tstar.on:hover { color: var(--accent); }
+.tstar.on svg, .trow.on .ic svg { fill: currentColor; }
+.trow .ic { display: inline-flex; justify-content: center; color: var(--muted); }
+.trow.on .ic { color: var(--accent); }
+.trow .ic svg { width: 15px; height: 15px; }
+.shint { margin: 4px 10px 2px; color: var(--muted); font-size: calc(12.5px * var(--fs)); line-height: 1.4; }
+.lgroup h4 { display: flex; align-items: center; gap: 4px; margin-left: -6px; }
+
 /* list of all questions */
 .search { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
 .search input { flex: 1 1 18rem; max-width: 32rem; }

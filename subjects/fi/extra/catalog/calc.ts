@@ -16,6 +16,8 @@ export type CalcQ = {
   why: string[];
 };
 export type Family = { key: string; lecture: string; name: string; gen: () => CalcQ };
+/** A family with the subchapter (catalogue topic) its questions belong to, so starred subchapters bring it along. */
+export type TopicFamily = Family & { topic: string };
 
 export const CBD = 'It cannot be determined';
 const CLOSEST = 'Choose the closest number unless it cannot be determined.';
@@ -71,7 +73,7 @@ function capm(): CalcQ {
   const giveRet = Math.random() < 0.5, rp = mkt - r, ans = r + b * rp;
   const o = numOpts(ans, [r + b * mkt, b * rp, r + rp, b * mkt], x => pc(x, 2));
   return {
-    family: 'capm', lecture: '1', topic: 'Implementing the CAPM', ...o,
+    family: 'capm', lecture: '1', topic: 'Implementing and testing the CAPM', ...o,
     q: p(`A stock has a beta of ${g(b, 2)}. The risk-free rate is ${pg(r)} and the ${giveRet ? `expected return of the market is ${pg(mkt)}` : `market risk premium is ${pg(rp)}`}. What is the stock’s expected return (cost of equity) in a CAPM world? ${CLOSEST}`),
     why: [...(giveRet ? [`Market risk premium: ${pg(mkt)} − ${pg(r)} = ${pg(rp)}.`] : []),
       `SML: E(r) = ${rf} + β·${ERM} = ${pg(r)} + ${g(b, 2)} × ${pg(rp)} = ${pc(ans, 2)}.`],
@@ -84,7 +86,7 @@ function alpha(): CalcQ {
   const ans = er - fair, dir = ans > 0 ? 'underpriced' : 'overpriced';
   const o = numOpts(ans, [er - b * rp, er - r - rp, -ans, er - b * (r + rp)], x => pc(x, 2));
   return {
-    family: 'alpha', lecture: '1', topic: 'SML and alpha', ...o,
+    family: 'alpha', lecture: '1', topic: 'SML, alpha and mispricing', ...o,
     q: p(`A stock has a beta of ${g(b, 2)} and an expected return of ${pg(er)}. The risk-free rate is ${pg(r)} and the market risk premium is ${pg(rp)}. What is the stock’s alpha? ${CLOSEST}`),
     why: [`Fair return on the SML: ${pg(r)} + ${g(b, 2)} × ${pg(rp)} = ${pc(fair, 2)}.`,
       `α = ${pg(er)} − ${pc(fair, 2)} = ${pc(ans, 2)}: the stock lies ${ans > 0 ? 'above' : 'below'} the SML and is ${dir}.`],
@@ -108,7 +110,7 @@ function wellDiversified(): CalcQ {
   const er = r + b * rp, unknown = Math.random() < 0.2, ans = b * sm;
   const o = numOpts(ans, [er / rp * sm, rp / sm, er / (rp + r) * sm, (er - r) / sm], x => pc(x, 2), unknown);
   return {
-    family: 'wdvol', lecture: '1', topic: 'SML and CML', ...o,
+    family: 'wdvol', lecture: '1', topic: 'CAL, CML and SML', ...o,
     q: p(`In a CAPM world, a well-diversified portfolio with no specific risk has an expected return of ${pg(er)}. The risk-free rate is ${pg(r)} and the risk premium of the market is ${pg(rp)}.${unknown ? '' : ` The volatility of the market is ${pg(sm)}.`} What is the volatility of the portfolio? ${CLOSEST}`),
     why: unknown
       ? [`β = (${pg(er)} − ${pg(r)}) / ${pg(rp)} = ${f(b, 2)}, and with no specific risk σ = β${sM}.`, `The market’s volatility is not given, so σ cannot be determined.`]
@@ -124,7 +126,7 @@ function cal(): CalcQ {
   const wrongs = [...new Set([ex(rho), ex(rp / sm), ex(rho * rp), ex(rho, 'β'), ex(rho * rp / (sm * sm)), ex(2 * slope)].filter(s => s !== right))];
   const o = unknown ? { opts: [...shuffle(wrongs).slice(0, 4), CBD], correct: 4 } : textOpts([right, ...shuffle(wrongs).slice(0, 3)], CBD);
   return {
-    family: 'cal', lecture: '1', topic: 'CAL and CML', ...o,
+    family: 'cal', lecture: '1', topic: 'CAL, CML and SML', ...o,
     q: p(`The stock market has a risk premium of ${pg(rp)}${unknown ? '' : ` and a volatility of ${pg(sm)}`}, and the risk-free rate is ${pg(r)}. A stock has a correlation with the market of ${g(rho, 1)}. In a CAPM world, what is the expression of the CAL spanned by the stock?`),
     why: [`In a CAPM world the CAL of any stock has slope ρ × Sharpe ratio of the market: E(${sub('r', 'C')}) = ${rf} + ρ·(${ERM}/${sM})·${sub('σ', 'C')}.`,
       unknown ? `The market’s volatility (or Sharpe ratio) is not given, so the slope cannot be determined.`
@@ -143,7 +145,7 @@ function rewardCov(): CalcQ {
   const o = textOpts([`All investors will invest more in ${H} and less in ${L}.`, `Some investors will invest more in ${H} and less in ${L}.`,
     `Some investors will invest more in ${L} and less in ${H}.`, `All investors will invest more in ${L} and less in ${H}.`], 'None of the above.');
   return {
-    family: 'rewardcov', lecture: '1', topic: 'Disequilibrium', ...o,
+    family: 'rewardcov', lecture: '1', topic: 'CAPM assumptions and equilibrium', ...o,
     q: p(`In a CAPM world, the risk premiums of ${names[0]} and ${names[1]} are ${pg(s[0].rp)} and ${pg(s[1].rp)}, respectively. Their volatilities are ${pg(s[0].vol)} and ${pg(s[1].vol)}, and their correlations with the market are ${g(s[0].rho, 1)} and ${g(s[1].rho, 1)}. The volatility of the market is ${pg(sm)}. What should happen?`),
     why: [`Reward-to-risk = risk premium / cov(R<sub>i</sub>, R<sub>M</sub>), with cov = ρσ<sub>i</sub>${sM}.`,
       ...s.map((x, i) => `${names[i]}: ${pg(x.rp)} / (${g(x.rho, 1)} × ${pg(x.vol)} × ${pg(sm)}) = ${g(x.rp, 2)} / ${f(x.rho * x.vol * sm, 4)} = ${f(ratio[i], 2)}.`),
@@ -170,7 +172,7 @@ function apt2(): CalcQ {
   const ans = r + b1 * rp1 + b2 * rp2;
   const o = numOpts(ans, [b1 * rp1 + b2 * rp2, r + b1 * rp1 - b2 * rp2, r + rp1 + rp2, r + b1 * rp1 + Math.abs(b2) * rp2 + 0.0], x => pc(x, 2));
   return {
-    family: 'apt2', lecture: '2', topic: 'Multifactor APT', ...o,
+    family: 'apt2', lecture: '2', topic: 'Multifactor models and factor investing', ...o,
     q: p(`In a two-factor APT world, the risk premium for GDP risk is ${pg(rp1)} and that for interest-rate risk is ${pg(rp2)}. A well-diversified portfolio has a GDP beta of ${g(b1, 2)} and an interest-rate beta of ${g(b2, 2)}. The risk-free rate is ${pg(r)}. What is the portfolio’s expected return? ${CLOSEST}`),
     why: [`Two-factor SML: E(r) = ${rf} + β<sub>GDP</sub>RP<sub>GDP</sub> + β<sub>IR</sub>RP<sub>IR</sub>.`,
       `= ${pg(r)} + ${g(b1, 2)} × ${pg(rp1)} + (${g(b2, 2)}) × ${pg(rp2)} = ${pc(ans, 2)}.`],
@@ -198,7 +200,7 @@ function arbitrage(): CalcQ {
   const ans = Math.abs(eD - eC), cheap = eD > eC ? 'buy D (A mixed with T-bills) and short C' : 'short D (A mixed with T-bills) and buy C';
   const o = numOpts(ans, [Math.abs(eA - eC), Math.abs(w * eA - eC), Math.abs(eA * bC - eC), Math.abs(eD - eC) * bA], x => pc(x, 2));
   return {
-    family: 'arb', lecture: '2', topic: 'Arbitrage', ...o,
+    family: 'arb', lecture: '2', topic: 'Arbitrage and the APT SML', ...o,
     q: p(`In a one-factor world, well-diversified portfolio A has a beta of ${g(bA, 2)} and an expected return of ${pg(eA)}; well-diversified portfolio C has a beta of ${g(bC, 2)} and an expected return of ${pg(eC)}. The risk-free rate is ${pg(r)}. Using A and T-bills to replicate C’s beta, what riskless profit per dollar of the long-short position can be earned? ${CLOSEST}`),
     why: [`Portfolio D = w·A + (1 − w)·T-bills with β = ${g(bC, 2)}: w = ${g(bC, 2)} / ${g(bA, 2)} = ${f(w, 4)}.`,
       `E(${sub('r', 'D')}) = ${f(w, 4)} × ${pg(eA)} + ${f(1 - w, 4)} × ${pg(r)} = ${pc(eD, 2)}.`,
@@ -211,7 +213,7 @@ function tbSharpe(): CalcQ {
   const srm = erm / sm, ir = a / se, ans = Math.sqrt(srm * srm + ir * ir);
   const o = numOpts(ans, [srm + ir, ir, srm, Math.sqrt(srm * srm + a * a / (se * se) / bA)], x => f(x, 3));
   return {
-    family: 'tbsr', lecture: '2', topic: 'APT versus Treynor-Black', ...o,
+    family: 'tbsr', lecture: '2', topic: 'APT, CAPM and Treynor-Black', ...o,
     q: p(`The market has a risk premium of ${pg(erm)} and a volatility of ${pg(sm)}. An active portfolio A has an alpha of ${pg(a)}, a residual standard deviation of ${pg(se)} and a beta of ${g(bA, 2)}. What is the maximum Sharpe ratio attainable by combining A optimally with the market (Treynor-Black)? ${CLOSEST}`),
     why: [`SR<sub>M</sub> = ${pg(erm)} / ${pg(sm)} = ${f(srm, 4)}; IR<sub>A</sub> = ${pg(a)} / ${pg(se)} = ${f(ir, 4)}.`,
       `SR<sub>P</sub> = √(${f(srm, 4)}<sup>2</sup> + ${f(ir, 4)}<sup>2</sup>) = ${f(ans, 3)}; beta does not enter.`],
@@ -250,7 +252,7 @@ function measures(): CalcQ {
   const opts = shuffle([right, ...shuffle(pool).slice(0, 4)]);
   const name = { T: 'Treynor ratio', S: 'Sharpe ratio', M2: 'M<sup>2</sup> measure', J: 'Jensen’s alpha' }[ask];
   return {
-    family: 'measures', lecture: '3', topic: 'Performance measures', opts, correct: opts.indexOf(right),
+    family: 'measures', lecture: '3', topic: 'Risk-adjusted performance measures', opts, correct: opts.indexOf(right),
     q: p('Consider the following information about a managed portfolio P and the market:') +
       tbl(['', 'Average return', 'Standard deviation', 'Beta'], [['P', pg(rP), pg(sP), g(bP, 2)], ['Market', pg(rM), pg(sMk), '1']]) +
       p(`Assume a risk-free rate of ${pg(r)}. What is the ${name} of portfolio P? Choose the closest number.`),
@@ -274,7 +276,7 @@ function residual(): CalcQ {
     ? numOpts(ans, [s - b * sm, Math.sqrt(s * s - b * sm * sm), s * s - b * b * sm * sm, Math.sqrt(s * s - sm * sm)], x => f(x, 4))
     : numOpts(ans, [a / s, a / b, a / (s - b * sm), a / (se * se)], x => f(x, 3));
   return {
-    family: 'resid', lecture: '3', topic: 'Information ratio', ...o,
+    family: 'resid', lecture: '3', topic: 'Hedge funds and the information ratio', ...o,
     q: p(`The volatility of the market is ${pg(sm)}. The market regression of an active portfolio gives an alpha of ${pg(a)} and a beta of ${g(b, 2)}; the standard deviation of the portfolio is ${pc(s, 2)}. What is ${ask === 'se' ? 'the standard deviation of the residuals of the portfolio' : 'the information ratio of the portfolio'}? ${CLOSEST}`),
     why: [`${sq('σ')}(e) = ${sq('σ')} − ${sq('β')}${sq(sM)} = ${f(s, 4)}<sup>2</sup> − ${g(b, 2)}<sup>2</sup> × ${g(sm, 2)}<sup>2</sup> = ${f(se * se, 4)}, so σ(e) = ${f(se, 4)}.`,
       ...(ask === 'ir' ? [`IR = α / σ(e) = ${g(a, 3)} / ${f(se, 4)} = ${f(ans, 3)}.`] : [])],
@@ -368,7 +370,7 @@ function tbStocks(): CalcQ {
   if (wrong.length < 3) throw new Error('tbw: options collapse');
   const o = textOpts([right, ...wrong], 'None of the above');
   return {
-    family: 'tbw', lecture: '4', topic: 'Treynor-Black', ...o,
+    family: 'tbw', lecture: '4', topic: 'Treynor-Black: assumptions and steps', ...o,
     q: p('You performed security analysis on two stocks and arrived at the following estimates:') +
       tbl(['', 'Stock A', 'Stock B'], [['Alpha', pg(s[0].a, 1), pg(s[1].a, 1)], ['Standard deviation of residuals', pg(s[0].se), pg(s[1].se)]]) +
       p('Using the Treynor-Black model, what are the weights of stocks A and B in the active portfolio?'),
@@ -383,7 +385,7 @@ function tbActive(): CalcQ {
   const w0 = (a / (se * se)) / (erm / (sm * sm)), ans = w0 / (1 + (1 - b) * w0);
   const o = numOpts(ans, [w0, w0 / (1 + b * w0), 1 - ans, (a / se) / (erm / sm)], x => pc(x, 2));
   return {
-    family: 'tba', lecture: '4', topic: 'Treynor-Black', ...o,
+    family: 'tba', lecture: '4', topic: 'Treynor-Black: assumptions and steps', ...o,
     q: p(`An active portfolio has an alpha of ${pg(a)}, a beta of ${g(b, 2)} and a residual standard deviation of ${pg(se)}. The market risk premium is ${pg(erm)} and its standard deviation ${pg(sm)}. What is the optimal weight of the active portfolio in the optimal risky portfolio (Treynor-Black)? ${CLOSEST}`),
     why: [`w<sup>0</sup> = (${g(a, 3)} / ${g(se, 2)}<sup>2</sup>) / (${g(erm, 3)} / ${g(sm, 2)}<sup>2</sup>) = ${f(a / se ** 2, 4)} / ${f(erm / sm ** 2, 4)} = ${f(w0, 4)}.`,
       `w* = ${f(w0, 4)} / [1 + (1 − ${g(b, 2)}) × ${f(w0, 4)}] = ${pc(ans, 2)}.`],
@@ -395,7 +397,7 @@ function benchRisk(): CalcQ {
   const ans = w * Math.sqrt((1 - b) ** 2 * sm * sm + se * se);
   const o = numOpts(ans, [w * se, Math.sqrt((1 - b) ** 2 * sm * sm + se * se), w * Math.sqrt(b * b * sm * sm + se * se), w * w * ((1 - b) ** 2 * sm * sm + se * se)], x => pc(x, 2));
   return {
-    family: 'te', lecture: '4', topic: 'Benchmark risk', ...o,
+    family: 'te', lecture: '4', topic: 'Treynor-Black: problems and fixes', ...o,
     q: p(`A portfolio puts a weight of ${g(w, 2)} in an active portfolio with a beta of ${g(b, 2)} and a residual standard deviation of ${pg(se)}, and the rest in the market, whose volatility is ${pg(sm)}. What is the benchmark risk (standard deviation of the tracking error)? ${CLOSEST}`),
     why: [`σ(TE) = w<sub>A</sub>·√[(1 − β<sub>A</sub>)<sup>2</sup>${sq(sM)} + ${sq('σ')}(e<sub>A</sub>)].`,
       `= ${g(w, 2)} × √[(${f(1 - b, 2)})<sup>2</sup> × ${g(sm, 2)}<sup>2</sup> + ${g(se, 2)}<sup>2</sup>] = ${g(w, 2)} × √${f((1 - b) ** 2 * sm * sm + se * se, 5)} = ${pc(ans, 2)}.`],
@@ -407,7 +409,7 @@ function fee(): CalcQ {
   const ans = n * ir * ir / (2 * A);
   const o = numOpts(ans, [n * ir / (2 * A), n * ir * ir / A, ir * ir / (2 * A), n * ir * ir * A / 2], x => pc(x, 2));
   return {
-    family: 'fee', lecture: '4', topic: 'Value of active management', ...o,
+    family: 'fee', lecture: '4', topic: 'The value of active management', ...o,
     q: p(`An active manager covers ${n} stocks, each with an information ratio of ${g(ir, 2)}. A mean-variance investor has a risk aversion coefficient of ${g(A, 1)}. According to Kane, Marcus and Trippi, what is the maximum fee the investor would pay for active management? ${CLOSEST}`),
     why: [`f = Σ IR<sub>i</sub><sup>2</sup> / (2A) = ${n} × ${g(ir, 2)}<sup>2</sup> / (2 × ${g(A, 1)}) = ${f(n * ir * ir, 4)} / ${g(2 * A, 1)} = ${pc(ans, 2)}.`],
   };
@@ -418,7 +420,7 @@ function blPrior(): CalcQ {
   const v = wS * wS * sS * sS + wB * wB * sB * sB + 2 * wS * wB * rho * sS * sB, ans = A * v;
   const o = numOpts(ans, [A * Math.sqrt(v), A * (wS * sS + wB * sB) ** 2, v, A * (wS * wS * sS * sS + wB * wB * sB * sB)], x => pc(x, 2));
   return {
-    family: 'blprior', lecture: '4', topic: 'Black-Litterman', ...o,
+    family: 'blprior', lecture: '4', topic: 'Black-Litterman: model', ...o,
     q: p(`The market consists of stocks (weight ${g(wS, 2)}, volatility ${pg(sS)}) and bonds (weight ${g(Number(wB.toFixed(2)), 2)}, volatility ${pg(sB, 1)}), with a correlation of ${g(rho, 1)}. With a standard risk aversion of ${g(A, 1)}, what market risk premium does the Black-Litterman baseline imply? ${CLOSEST}`),
     why: [`${sq(sM)} = w′Σw = ${g(wS, 2)}<sup>2</sup>·${g(sS, 2)}<sup>2</sup> + ${g(wB, 2)}<sup>2</sup>·${g(sB, 3)}<sup>2</sup> + 2·${g(wS, 2)}·${g(wB, 2)}·${g(rho, 1)}·${g(sS, 2)}·${g(sB, 3)} = ${f(v, 5)}.`,
       `${ERM} = Ā${sq(sM)} = ${g(A, 1)} × ${f(v, 5)} = ${pc(ans, 2)}.`],
@@ -460,7 +462,7 @@ function fundOfFunds(): CalcQ {
   const ans = fees * 1e6;
   const o = numOpts(ans, [Math.max(0, fee_ * agg * 3) * 1e6, fees * 1e6 / 3, rs.reduce((s, x) => s + fee_ * x, 0) * 1e6, Math.max(...rs) * 1e6], x => '$' + f(x, 0));
   return {
-    family: 'fof', lecture: '6', topic: 'Fees and funds of funds', ...o,
+    family: 'fof', lecture: '6', topic: 'Fees, funds of funds and high-water marks', ...o,
     q: p(`A fund of funds invests $1 million in each of three hedge funds. Each charges an incentive fee of ${pg(fee_, 0)} of profits, with a hurdle rate of zero. Before fees, the three funds return ${rs.map(x => pg(x, 0)).join(', ')}. What incentive fees do the investors pay in total? ${CLOSEST}`),
     why: [`Fees are charged fund by fund on positive returns: ${rs.map(x => (x > 0 ? `${pg(fee_, 0)} × ${pg(x, 0)} × $1m = $${f(fee_ * x * 1e3, 0)}k` : `${pg(x, 0)}: no fee`)).join('; ')}.`,
       `Total $${f(fees * 1e3, 0)}k, although the aggregate return before fees is ${pc(agg, 2)}.`],
@@ -506,4 +508,7 @@ const LIST: Family[] = [
   { key: 'fof', lecture: '6', name: 'Incentive fees in a fund of funds', gen: fundOfFunds },
 ];
 
-export const FAMILIES: Family[] = LIST.map(x => ({ ...x, gen: retry(x.gen) }));
+export const FAMILIES: TopicFamily[] = LIST.map(x => {
+  const gen = retry(x.gen);
+  return { ...x, topic: gen().topic, gen };
+});
