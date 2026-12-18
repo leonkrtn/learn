@@ -510,13 +510,29 @@ test('Financial Investments question catalogue: questions well formed, options p
   assert.deepEqual(Q.poolOf([], ['tf', 'mc'], 'missed', stats), [b]);
   assert.deepEqual(Q.parseStats(JSON.stringify(stats)), stats);
   assert.deepEqual(Q.parseStats('not json'), {});
+  // Starred subchapters: toggled in catalogue order, kept across reloads, narrowing the pool to their questions.
+  const k1 = Q.topicKey('3', 'Style analysis'), k2 = Q.topicKey('1', 'Single-index model');
+  assert.ok(Q.TOPIC_KEYS.has(k1) && Q.TOPIC_KEYS.has(k2));
+  let stars = Q.toggleStar(Q.toggleStar([], k1), k2);
+  assert.deepEqual(stars, [k2, k1], 'catalogue order');
+  assert.deepEqual(Q.parseStars(JSON.stringify([...stars, '9|Gone'])), stars, 'unknown subchapters dropped');
+  assert.deepEqual(Q.parseStars('{'), []);
+  const starredPool = Q.poolOf([], ['tf', 'mc'], 'all', stats, stars);
+  assert.equal(starredPool.length, CATALOG.filter(q => stars.includes(Q.topicKey(q.lecture, q.topic))).length);
+  assert.ok(starredPool.length > 0 && starredPool.every(q => stars.includes(Q.topicKey(q.lecture, q.topic))));
+  assert.equal(Q.poolOf(['2'], ['tf', 'mc'], 'all', stats, stars).length, 0, 'stars outside the chosen lectures');
+  assert.equal(Q.poolOf([], ['tf', 'mc'], 'all', stats, []).length, 0);
+  stars = Q.toggleStar(stars, k1);
+  assert.deepEqual(stars, [k2], 'unstarred');
   // Calculations: every family many times, five distinct options, finite numbers, a worked solution.
   assert.equal(new Set(FAMILIES.map(f => f.key)).size, FAMILIES.length, 'family keys');
   for (const fam of FAMILIES) {
     assert.ok(LECTURE_NAMES[fam.lecture], fam.key + ': lecture');
+    assert.ok(Q.TOPIC_KEYS.has(Q.topicKey(fam.lecture, fam.topic)), `${fam.key}: belongs to a subchapter of the catalogue (${fam.topic})`);
     let unknown = 0;
     for (let i = 0; i < 300; i++) {
       const q = fam.gen();
+      assert.equal(q.topic, fam.topic, fam.key + ': same subchapter every draw');
       assert.equal(q.opts.length, 5, fam.key + ': five options');
       assert.equal(new Set(q.opts).size, 5, `${fam.key}: distinct options ${q.opts.join(' | ')}`);
       assert.ok(q.correct >= 0 && q.correct < 5, fam.key + ': correct option');

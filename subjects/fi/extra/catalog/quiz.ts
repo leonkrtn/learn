@@ -23,10 +23,32 @@ export function record(stats: Stats, id: string, ok: boolean): Stats {
 }
 
 /** Questions of the chosen lectures (all when none is chosen) and kinds, narrowed to those never answered right
-    ('new') or answered wrong last time ('missed'). */
-export function poolOf(lectures: readonly string[], kinds: readonly CatQ['kind'][], only: Only, stats: Stats): CatQ[] {
+    ('new') or answered wrong last time ('missed') and, when `starred` is given, to the starred subchapters. */
+export function poolOf(lectures: readonly string[], kinds: readonly CatQ['kind'][], only: Only, stats: Stats, starred?: readonly string[] | null): CatQ[] {
   return CATALOG.filter(q => (!lectures.length || lectures.includes(q.lecture)) && kinds.includes(q.kind) && (
-    only === 'all' ? true : only === 'new' ? !stats[q.id]?.r : stats[q.id]?.last === 0));
+    only === 'all' ? true : only === 'new' ? !stats[q.id]?.r : stats[q.id]?.last === 0) &&
+    (!starred || starred.includes(topicKey(q.lecture, q.topic))));
+}
+
+/** A subchapter: a topic within its lecture (the same topic name may appear in two lectures). */
+export const topicKey = (lecture: string, topic: string) => `${lecture}|${topic}`;
+
+/** Every subchapter of the catalogue, by key. */
+export const TOPIC_KEYS: ReadonlySet<string> = new Set(CATALOG.map(q => topicKey(q.lecture, q.topic)));
+
+/** Starred subchapters toggled on or off, in catalogue order. */
+export function toggleStar(stars: readonly string[], key: string): string[] {
+  const next = new Set(stars);
+  if (next.has(key)) next.delete(key); else next.add(key);
+  return [...TOPIC_KEYS].filter(k => next.has(k));
+}
+
+/** Reads stored stars, keeping only subchapters that still exist. */
+export function parseStars(raw: string | null): string[] {
+  try {
+    const a = JSON.parse(raw || '[]');
+    return Array.isArray(a) ? [...TOPIC_KEYS].filter(k => a.includes(k)) : [];
+  } catch { return []; }
 }
 
 /** Questions answered right at least once, of a list. */
